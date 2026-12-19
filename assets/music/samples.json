@@ -1,0 +1,26 @@
+[
+  {
+    "id": "sample-sabah",
+    "name": "Sabah Sakinliği",
+    "file": "sabah.mp3",
+    "mood": "Yumuşak piyano benzeri akorlar ve seyrek çan sesleri",
+    "duration": 156.0,
+    "credit": "KioskSign için sentezlenmiş özgün parça (telifsiz, serbestçe kullanılabilir)"
+  },
+  {
+    "id": "sample-bahce",
+    "name": "Huzur Bahçesi",
+    "file": "bahce.mp3",
+    "mood": "Derin pad üzerinde kalimba tınıları",
+    "duration": 150.0,
+    "credit": "KioskSign için sentezlenmiş özgün parça (telifsiz, serbestçe kullanılabilir)"
+  },
+  {
+    "id": "sample-nefes",
+    "name": "Derin Nefes",
+    "file": "nefes.mp3",
+    "mood": "Yavaş akorlar ve uzaktan dalga sesi",
+    "duration": 150.0,
+    "credit": "KioskSign için sentezlenmiş özgün parça (telifsiz, serbestçe kullanılabilir)"
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "host": "0.0.0.0",
+  "port": 8080,
+  "mdns_enabled": true,
+  "mdns_hostname": "yayin",
+  "data_dir": "data",
+  "browser": "",
+  "browser_extra_args": [],
+  "player_path": "/player?main=1",
+  "heartbeat_timeout": 60,
+  "daily_restart_at": "04:00",
+  "min_free_disk_mb": 500
+}

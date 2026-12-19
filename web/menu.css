@@ -1,0 +1,58 @@
+/* Haftalık yemek listesi ekranı — oynatıcıda ve panel önizlemesinde ortak.
+ * Ölçüler --u (≈ 1% ekran yüksekliği; dikey ekranda genişliğe göre) birimiyle verilir, yani her çözünürlükte aynı görünür. */
+.mn { position: absolute; inset: 0; container-type: size; overflow: hidden; color: var(--tx); background: var(--bg);
+  font-family: "Segoe UI", Roboto, "Noto Sans", "DejaVu Sans", Arial, sans-serif; }
+.mn-in { --u: 1cqh; position: absolute; inset: 0; display: flex; flex-direction: column;
+  padding: calc(var(--u) * 4.2 + var(--tt, 0px)) calc(var(--u) * 5) calc(var(--u) * 3.2 + var(--tb, 0px)); }   /* kayan yazının altında kalmasın */
+@container (max-aspect-ratio: 1/1) { .mn-in { --u: .5625cqw; } }
+
+.mn.t-dark  { --bg: radial-gradient(120% 90% at 20% 0%, #1d2a42 0%, #0c121d 70%); --tx: #f2f5fa; --mu: #9aa8c2;
+  --card: rgba(255,255,255,.055); --dh: rgba(255,255,255,.07); --bd: rgba(255,255,255,.12); --ac: #ffb347; --act: #1b1305; }
+.mn.t-light { --bg: linear-gradient(160deg, #fffaf0 0%, #f4ead6 100%); --tx: #2b2118; --mu: #7d6b58;
+  --card: #ffffff; --dh: #f6ecda; --bd: #e6d8bd; --ac: #d9480f; --act: #ffffff; }
+.mn.t-green { --bg: radial-gradient(120% 90% at 80% 0%, #17493a 0%, #0a231c 72%); --tx: #eefaf3; --mu: #98c3ae;
+  --card: rgba(255,255,255,.06); --dh: rgba(0,0,0,.18); --bd: rgba(255,255,255,.14); --ac: #86e0a0; --act: #06241a; }
+.mn.t-warm  { --bg: radial-gradient(120% 90% at 10% 0%, #6a2f1b 0%, #2a120b 75%); --tx: #fff3e6; --mu: #d9ae93;
+  --card: rgba(255,255,255,.07); --dh: rgba(0,0,0,.2); --bd: rgba(255,230,200,.16); --ac: #ffd166; --act: #2b1706; }
+
+.mn-head { display: flex; align-items: flex-end; justify-content: space-between; gap: calc(var(--u) * 4); margin-bottom: calc(var(--u) * 3.4); flex: none; }
+.mn-title { font-size: calc(var(--u) * 7); font-weight: 800; letter-spacing: -.012em; line-height: 1.04; }
+.mn-title::after { content: ""; display: block; width: calc(var(--u) * 9); height: calc(var(--u) * .9); border-radius: 99px; background: var(--ac); margin-top: calc(var(--u) * 1.4); }
+.mn-meta { text-align: right; }
+.mn-week { font-size: calc(var(--u) * 3.4); font-weight: 700; color: var(--ac); }
+.mn-sub { font-size: calc(var(--u) * 2.5); color: var(--mu); margin-top: calc(var(--u) * .5); }
+
+.mn-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: calc(var(--u) * 1.8); }
+.mn-day { background: var(--card); border: calc(var(--u) * .25) solid var(--bd); border-radius: calc(var(--u) * 1.8); display: flex; flex-direction: column; overflow: hidden; min-width: 0; min-height: 0; }
+.mn-day.today { border-color: var(--ac); box-shadow: 0 0 0 calc(var(--u) * .45) var(--ac), 0 calc(var(--u) * 1.4) calc(var(--u) * 4) rgba(0,0,0,.35); }
+.mn-dh { flex: none; flex-wrap: wrap; padding: calc(var(--u) * 1.7) calc(var(--u) * 2); background: var(--dh); display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 1); }
+.mn-dn { font-size: calc(var(--u) * 3.5 * var(--k, 1)); font-weight: 800; line-height: 1.1; }
+.mn-dd { font-size: calc(var(--u) * 2.2 * var(--k, 1)); color: var(--mu); margin-top: calc(var(--u) * .3); }
+.mn-day.today .mn-dd { color: var(--tx); }
+.mn-tag { flex: none; margin-top: calc(var(--u) * .2); background: var(--ac); color: var(--act); font-size: calc(var(--u) * 1.8 * var(--k, 1)); font-weight: 800; letter-spacing: .06em; padding: calc(var(--u) * .5) calc(var(--u) * 1.3); border-radius: 99px; }
+.mn-list { list-style: none; margin: 0; padding: calc(var(--u) * 1.6) calc(var(--u) * 2) calc(var(--u) * 1.2); flex: 1; min-height: 0; overflow: hidden;
+  display: flex; flex-direction: column; gap: calc(var(--u) * var(--gap, 1.3)); }
+.mn-list li { font-size: calc(var(--u) * var(--fs, 3.4)); font-weight: 600; line-height: 1.2; padding-bottom: calc(var(--u) * var(--gap, 1.3)); border-bottom: calc(var(--u) * .15) solid var(--bd); overflow-wrap: anywhere; }
+.mn-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.mn-note { flex: none; margin: 0 calc(var(--u) * 1.4) calc(var(--u) * 1.4); padding: calc(var(--u) * .9) calc(var(--u) * 1.2); border-radius: calc(var(--u) * 1); background: var(--dh); color: var(--ac); font-size: calc(var(--u) * 2.3 * var(--k, 1)); font-weight: 700; text-align: center; }
+.mn-empty { flex: 1; display: grid; place-items: center; color: var(--mu); font-size: calc(var(--u) * 2.6); padding: calc(var(--u) * 2); text-align: center; }
+.mn-none { flex: 1; display: grid; place-items: center; color: var(--mu); font-size: calc(var(--u) * 4); text-align: center; }
+.mn-foot { flex: none; text-align: center; margin-top: calc(var(--u) * 2.6); font-size: calc(var(--u) * 2.8); color: var(--mu); letter-spacing: .02em; }
+
+/* Dikey ekran: günler alt alta satır olur */
+@container (max-aspect-ratio: 1/1) {
+  .mn-grid { grid-template-columns: 1fr; grid-auto-rows: minmax(0, 1fr); }
+  .mn-day { flex-direction: row; }
+  .mn-dh { flex-direction: column; align-items: flex-start; justify-content: center; width: 27%; gap: calc(var(--u) * 1); }
+  .mn-list { flex-direction: row; flex-wrap: wrap; align-content: center; gap: calc(var(--u) * 1) calc(var(--u) * 3); }
+  .mn-list li { border-bottom: 0; padding-bottom: 0; }
+  .mn-note { align-self: center; margin: 0 calc(var(--u) * 1.4) 0 0; }
+}
+
+/* Az gün gösterildiğinde (1-3) başlık, kart ve yazılar büyür */
+.mn-in[data-n="1"] .mn-grid { width: min(100%, 64cqw); margin: 0 auto; }
+.mn-in[data-n="1"] .mn-dh, .mn-in[data-n="2"] .mn-dh { padding-block: calc(var(--u) * 2.2); }
+.mn-dots { flex: none; display: flex; justify-content: center; gap: calc(var(--u) * 1); margin-top: calc(var(--u) * 1.8); }
+.mn-dots i { width: calc(var(--u) * 1.2); height: calc(var(--u) * 1.2); border-radius: 50%; background: var(--bd); }
+.mn-dots i.on { background: var(--ac); }
+@container (max-aspect-ratio: 1/1) { .mn-in[data-n="1"] .mn-grid { width: 100%; } }

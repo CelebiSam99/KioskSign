@@ -1,0 +1,1 @@
+ffmpeg.exe ve ffprobe.exe dosyalarını (Windows) bu klasöre koyabilirsiniz; PATH'te varsa gerekmez.

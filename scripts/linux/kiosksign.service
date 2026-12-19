@@ -1,0 +1,22 @@
+# systemd KULLANICI servisi (install.sh @ROOT@ ve @PY@ yerlerini doldurur)
+# Konum: ~/.config/systemd/user/kiosksign.service
+[Unit]
+Description=KioskSign dijital tabela (sunucu + tam ekran oynatıcı)
+# Tarayıcı grafik oturum gerektirir; oturum açılınca başlar
+After=graphical-session.target network-online.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=@ROOT@
+ExecStart=@PY@ @ROOT@/launcher.py
+Restart=always
+RestartSec=5
+# Masaüstü ortamınız DISPLAY'i systemd'ye aktarmıyorsa (GNOME dışı bazı ortamlar),
+# aşağıdaki satırın başındaki # işaretini kaldırın ya da install.sh --desktop kullanın:
+#Environment=DISPLAY=:0
+KillMode=mixed
+TimeoutStopSec=20
+
+[Install]
+WantedBy=graphical-session.target

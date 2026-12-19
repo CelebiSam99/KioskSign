@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/static/icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#12202b">
+<title>KioskSign — Yönetim</title>
+<link rel="stylesheet" href="/static/panel.css">
+<link rel="stylesheet" href="/static/menu.css">
+</head>
+<body>
+<header>
+  <div class="brand"><img class="logo-mark" src="/static/icons/icon.svg" alt=""> KioskSign</div>
+  <div class="hstat">
+    <span id="conn" class="badge">Bağlanıyor…</span>
+    <span id="pstat" class="badge">Oynatıcı: ?</span>
+    <span id="runbadge" class="badge mid" style="display:none"></span>
+  </div>
+  <button id="em-quick" class="btn danger">⚠ Acil Duyuru</button>
+</header>
+
+<nav id="tabs">
+  <button data-tab="yayin">Yayın</button>
+  <button data-tab="yemek">Yemek Listesi</button>
+  <button data-tab="sunum">Sunum → Video</button>
+  <button data-tab="takvim">Takvim</button>
+  <button data-tab="logo">Logo</button>
+  <button data-tab="ticker">Kayan Yazı</button>
+  <button data-tab="ekran">Ekran</button>
+  <button data-tab="acil">Acil Duyuru</button>
+  <button data-tab="sistem">Sistem</button>
+</nav>
+
+<main>
+<!-- ============================================================ YAYIN -->
+<section id="tab-yayin" class="tab">
+  <div class="live" id="live">
+    <div class="card pv-card" id="pv-card">
+      <div class="card-h"><h2>Canlı Önizleme</h2>
+        <div class="btnrow tight">
+          <button class="btn xs" id="pv-sound" title="Önizleme sesini aç/kapat">🔇 Ses kapalı</button>
+          <button class="btn xs" id="pv-reload" title="Önizlemeyi yenile">↻</button>
+          <a class="btn xs" href="/player?preview=1" target="_blank" title="Ayrı sekmede aç">↗</a>
+          <button class="btn xs primary" id="pv-full">⛶ Tam ekran</button>
+          <button class="btn xs" id="pv-hide" title="Önizlemeyi gizle">✕</button>
+        </div>
+      </div>
+      <div class="pv-frame" id="pv-main"></div>
+      <div class="small muted pv-note">Ana yayın ekranını takip eder. Önizlemeye çift tıklayarak da tam ekrana geçebilirsiniz (çıkış: Esc).</div>
+    </div>
+    <div class="card now">
+      <div class="now-head">
+        <div class="now-thumb" id="now-thumb"></div>
+        <div class="now-info">
+          <div class="label">Şu an yayında</div>
+          <div id="now-name" class="now-name">—</div>
+          <div id="now-meta" class="small muted"></div>
+        </div>
+      </div>
+      <div class="progress"><div id="now-bar"></div></div>
+      <div id="now-time" class="small muted"></div>
+      <div class="now-ctl">
+        <div class="btnrow">
+          <button class="btn" data-cmd="prev" title="Önceki">⏮</button>
+          <button class="btn primary wide" id="btn-toggle">⏸ Duraklat</button>
+          <button class="btn" data-cmd="next" title="Sonraki">⏭</button>
+        </div>
+        <div class="vol">
+          <button class="btn xs" id="btn-mute" title="Yayın sesini kapat/aç">🔊</button>
+          <input type="range" id="vol" min="0" max="100" step="1">
+          <span id="vol-val" class="small">80%</span>
+        </div>
+        <button class="btn xs pv-show" id="pv-show">▣ Önizlemeyi göster</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <div class="card-h"><h2>Çalma Listesi</h2><span id="pl-sum" class="small muted"></span></div>
+      <p class="small muted hint">Sıralamak için satırları sürükleyin ya da ▲▼ düğmelerini kullanın. Liste bitince başa döner.</p>
+      <ol id="playlist" class="list"></ol>
+      <div id="pl-empty" class="empty">Liste boş. Sağdaki kütüphaneden <b>+ Listeye</b> ile ekleyin.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Medya Kütüphanesi</h2><span id="lib-sum" class="small muted"></span></div>
+      <label id="drop" class="drop">
+        <input type="file" id="file" multiple
+          accept="video/*,image/*,.mkv,.avi,.wmv,.flv,.mpg,.mpeg,.ts,.m2ts,.mts,.3gp,.mov,.webm,.vob,.ogv">
+        <div><b>Dosya seçin</b> veya buraya sürükleyin</div>
+        <div class="small muted">Video: MP4, MKV, AVI, MOV, WEBM, WMV… · Görsel: JPG, PNG, WEBP, GIF</div>
+      </label>
+      <div id="uploads"></div>
+      <input id="lib-filter" class="input" placeholder="Kütüphanede ara…">
+      <ul id="library" class="list"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ LOGO -->
+<section id="tab-logo" class="tab">
+  <div class="cols">
+    <div class="card">
+      <h2>Logo Görseli</h2>
+      <div id="logo-prev" class="logo-prev checker"><span class="muted">Logo yok</span></div>
+      <div class="btnrow">
+        <label class="btn primary">Logo Yükle<input type="file" id="logo-file" accept=".png,.webp,.jpg,.jpeg,.svg,.gif" hidden></label>
+        <button class="btn danger-o" id="logo-del">Logoyu Sil</button>
+      </div>
+      <p class="small muted">Şeffaf arka planlı PNG önerilir. Değişiklikler yayına anında yansır.</p>
+    </div>
+    <div class="card">
+      <h2>Görünüm</h2>
+      <label class="switch"><input type="checkbox" id="logo-en"><span class="sl"></span> Logoyu yayında göster</label>
+      <div class="field"><label>Konum</label>
+        <div class="corner-grid" id="logo-pos">
+          <button data-pos="top-left">↖ Sol üst</button><button data-pos="top-right">↗ Sağ üst</button>
+          <button data-pos="bottom-left">↙ Sol alt</button><button data-pos="bottom-right">↘ Sağ alt</button>
+        </div>
+      </div>
+      <div class="field"><label>Boyut <span id="logo-size-v" class="muted"></span></label><input type="range" id="logo-size" min="3" max="40" step="0.5"></div>
+      <div class="field"><label>Opaklık <span id="logo-op-v" class="muted"></span></label><input type="range" id="logo-op" min="0.1" max="1" step="0.05"></div>
+      <div class="field"><label>Kenar boşluğu <span id="logo-m-v" class="muted"></span></label><input type="range" id="logo-m" min="0" max="10" step="0.5"></div>
+      <div class="field"><label>Önizleme</label><div class="screen-mock" id="logo-mock"><img alt=""></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ KAYAN YAZI -->
+<section id="tab-ticker" class="tab">
+  <div class="tk-layout">
+    <div class="tk-left">
+      <div class="card tk-sticky">
+        <div class="seg" id="tk-which">
+          <button type="button" data-w="ticker" class="on">Kayan yazı 1</button>
+          <button type="button" data-w="ticker2">Kayan yazı 2 (üst üste)</button>
+        </div>
+        <p class="small muted" id="tk-which-note"></p>
+        <div class="card-h"><h2>Taslak Önizleme</h2>
+          <div class="btnrow tight"><button class="btn xs primary" id="tkpv-full">⛶ Tam ekran</button></div></div>
+        <div class="pv-frame" id="pv-ticker"></div>
+        <p class="small muted pv-note">Kaydedilmemiş değişiklikleri gösterir; yayına <b>Kaydet</b> ile gider. Kayan yazı burada kapalı olsa da gösterilir.</p>
+        <div class="tk-actions">
+          <label class="switch"><input type="checkbox" id="tk-en"><span class="sl"></span> Yayında</label>
+          <button class="btn primary" id="tk-save">Kaydet ve Yayına Gönder</button>
+          <button class="btn" id="tk-revert">Geri al</button>
+        </div>
+        <div id="tk-dirty" class="small warn"></div>
+        <h3 class="sub">Hazır temalar</h3>
+        <div class="themes" id="tk-themes"></div>
+        <p class="small muted">Tema yalnızca görünümü değiştirir, mesajlar korunur.</p>
+      </div>
+    </div>
+    <div class="tk-right">
+      <div class="card">
+        <div class="card-h"><h2>Mesajlar</h2><button class="btn xs" id="tk-add">+ Mesaj ekle</button></div>
+        <p class="small muted hint">İşaretli mesajlar sırayla gösterilir. Biçimlendirme: <code>**kalın**</code>, <code>[#ffcc00]renkli[/]</code>.
+          Metni seçip <b>K</b> veya <b>🎨</b> düğmesini kullanabilirsiniz. Başlangıç/bitiş zamanı verilen mesaj yalnız o aralıkta görünür.</p>
+        <div id="tk-msgs"></div>
+      </div>
+      <div class="card">
+        <h2>Görünüm Ayarları</h2>
+        <div id="tk-form"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ YEMEK LİSTESİ -->
+<section id="tab-yemek" class="tab">
+  <div class="tk-layout">
+    <div class="tk-left">
+      <div class="card tk-sticky">
+        <div class="card-h"><h2>Ekran Önizlemesi</h2>
+          <div class="btnrow tight"><button class="btn xs primary" id="mn-full">⛶ Tam ekran</button></div></div>
+        <div class="pv-frame" id="mn-pv"></div>
+        <p class="small muted pv-note">Yazdıklarınız burada anında görünür. Yayın ekranına <b>Kaydet ve Yayına Gönder</b> ile gider.</p>
+        <div class="tk-actions">
+          <button class="btn primary" id="mn-save">Kaydet ve Yayına Gönder</button>
+          <button class="btn" id="mn-revert">Geri al</button>
+        </div>
+        <div id="mn-dirty" class="small warn"></div>
+        <h3 class="sub">Yayın ekranında</h3>
+        <div id="mn-live" class="small"></div>
+        <div class="btnrow">
+          <button class="btn" id="mn-add">+ Çalma listesine ekle</button>
+          <button class="btn primary" id="mn-now">▶ Şimdi ekranda göster</button>
+          <button class="btn danger-o" id="mn-remove">Listeden çıkar</button>
+        </div>
+        <p class="small muted">Yemek listesi, çalma listesindeki diğer videolar gibi sırayla gösterilir. Süresini sağdaki <b>Ekranda kalma süresi</b> ayarından değiştirebilirsiniz.</p>
+      </div>
+    </div>
+    <div class="tk-right">
+      <div class="card">
+        <div class="card-h"><h2>Haftanın Yemekleri</h2>
+          <div class="btnrow tight">
+            <button class="btn xs" id="mn-next" title="Tarihi 7 gün ileri alır ve yemekleri temizler">Sonraki haftaya geç</button>
+            <button class="btn xs danger-o" id="mn-clear">Tümünü temizle</button>
+          </div></div>
+        <p class="small muted hint">Her satıra <b>bir yemek</b> yazın. Bir yemek değişirse yalnız o satırı düzeltip <b>Kaydet</b>'e basmanız yeter; ekran anında güncellenir.
+          Tatil ya da özel durum için "Özel not" kutusunu kullanın.</p>
+        <div id="mn-days"></div>
+      </div>
+      <div class="card">
+        <h2>Görünüm ve Ayarlar</h2>
+        <div class="fgrid">
+          <div class="field full"><label>Ekranda nasıl gösterilsin?</label>
+            <select id="mn-view" class="input">
+              <option value="focus">Bugün + sonraki günler (büyük yazı) — önerilen</option>
+              <option value="cycle">Günleri tek tek, sırayla göster (en büyük yazı)</option>
+              <option value="week">Tüm haftayı birden göster (küçük yazı)</option>
+            </select></div>
+          <div class="field" id="mn-count-f"><label>Kaç gün gösterilsin?</label>
+            <select id="mn-count" class="input"><option value="1">Yalnız bugün</option><option value="2">Bugün + yarın</option><option value="3">3 gün</option><option value="4">4 gün</option><option value="5">5 gün</option></select></div>
+          <div class="field" id="mn-cycle-f"><label>Her gün kaç saniye kalsın?</label><input type="number" id="mn-cycle" class="input" min="3" max="120"></div>
+          <div class="field full"><label>Başlık</label><input id="mn-title" class="input" maxlength="80"></div>
+          <div class="field"><label>Hafta başlangıcı (Pazartesi)</label>
+            <div class="sc-add"><input type="date" id="mn-week" class="input"><button class="btn" id="mn-thisweek" title="Bu haftanın Pazartesi gününü seç">Bu hafta</button></div></div>
+          <div class="field"><label>Alt başlık (isteğe bağlı)</label><input id="mn-sub" class="input" maxlength="120" placeholder="ör. Yemekhane menüsü"></div>
+          <div class="field full"><label>Renk teması</label><div class="mn-themes" id="mn-themes"></div></div>
+          <div class="field"><label>Ekranda kalma süresi (sn)</label><input type="number" id="mn-secs" class="input" min="3" max="3600"></div>
+          <div class="field"><label>Cumartesi / Pazar</label>
+            <select id="mn-weekend" class="input"><option value="auto">Yemek girilmişse göster</option><option value="always">Her zaman göster</option><option value="never">Hiç gösterme</option></select></div>
+          <div class="field full"><label>Alt yazı</label><input id="mn-footer" class="input" maxlength="120" placeholder="ör. Afiyet olsun!"></div>
+          <div class="full"><label class="switch"><input type="checkbox" id="mn-today"><span class="sl"></span> Bugünü vurgula (“BUGÜN” etiketi)</label></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ SUNUM → VİDEO -->
+<section id="tab-sunum" class="tab">
+  <div class="cols sc-cols">
+    <div class="card">
+      <div class="card-h"><h2>Sunumu Videoya Çevir</h2></div>
+      <div id="sl-caps" class="small"></div>
+      <label id="sl-drop" class="drop">
+        <input type="file" id="sl-file" accept=".pptx,.ppt,.ppsx,.pps,.odp,.pdf">
+        <div><b>PowerPoint sunusu seçin</b> veya buraya sürükleyin</div>
+        <div class="small muted">PPTX, PPT, PPSX, ODP · ya da PDF</div>
+      </label>
+      <div id="sl-picked" class="sl-picked small"></div>
+      <div class="field"><label>Video adı</label><input id="sl-title" class="input" maxlength="80" placeholder="Boş bırakırsanız sunum adı kullanılır"></div>
+      <div class="grid2">
+        <div class="field"><label>Her slayt ekranda kaç sn kalsın?</label><input type="number" id="sl-sec" class="input" min="1" max="600" value="8"></div>
+        <div class="field"><label>Slaytlar arası geçiş</label>
+          <select id="sl-fade" class="input"><option value="0">Yok (ani geçiş)</option><option value="0.5">Hızlı karışma</option><option value="0.8" selected>Yumuşak karışma</option><option value="1.5">Yavaş karışma</option></select></div>
+        <div class="field"><label>Video kalitesi</label>
+          <select id="sl-res" class="input"><option value="1080">Full HD (1920×1080)</option><option value="720">HD (1280×720) — daha hızlı ve küçük</option></select></div>
+      </div>
+      <label class="switch"><input type="checkbox" id="sl-timings" checked><span class="sl"></span> PowerPoint'te tanımlı slayt sürelerini kullan (varsa)</label>
+      <label class="switch"><input type="checkbox" id="sl-add"><span class="sl"></span> Hazır olunca çalma listesinin sonuna ekle</label>
+
+      <h3 class="sub">Arka plan müziği (sözsüz)</h3>
+      <div id="mu-list" class="mu-list"></div>
+      <div class="btnrow">
+        <label class="btn xs">＋ Kendi müziğinizi yükleyin<input type="file" id="mu-file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.opus,.wma" multiple hidden></label>
+        <span class="small muted">MP3, WAV, M4A, OGG, FLAC</span>
+      </div>
+      <div class="field"><label>Müzik sesi <span id="sl-mv-v" class="muted"></span></label>
+        <input type="range" id="sl-mv" min="5" max="100" step="5" value="30"></div>
+      <p class="small muted">Müzik videonun süresine uyarlanır: kısaysa döngüye girer, uzunsa kesilir; başta yumuşak açılır, sonda yumuşakça kapanır.</p>
+      <div class="btnrow"><button class="btn primary big" id="sl-go" disabled>🎬 Videoya Çevir</button><span id="sl-go-note" class="small muted"></span></div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-h"><h2>Dönüştürme Durumu</h2></div>
+        <div id="sl-jobs"></div>
+      </div>
+      <div class="card">
+        <h2>Nasıl çalışır?</h2>
+        <ol class="small muted tight-list">
+          <li>Sunum slayt slayt görüntüye çevrilir (LibreOffice).</li>
+          <li>Görüntüler seçtiğiniz sürede ve geçişle bir videoya dizilir; müzik varsa altına karıştırılır (ffmpeg).</li>
+          <li>Hazır video <b>Yayın → Medya Kütüphanesi</b>'ne eklenir; oradan çalma listesine alabilirsiniz.</li>
+        </ol>
+        <p class="small muted">En iyi sonuç için sunumdaki animasyonlar yerine slayt başına tek görüntü kullanılır; videolar ve animasyonlar çevrilmez.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ TAKVİM -->
+<section id="tab-takvim" class="tab">
+  <div class="card run-card" id="run-card"></div>
+  <div class="cols sc-cols">
+    <div class="card">
+      <div class="card-h"><h2>Takvim Kayıtları</h2><button class="btn xs primary" id="sc-new">+ Yeni takvim</button></div>
+      <p class="small muted hint">Zamanı gelen takvim normal çalma listesini keser, kendi videolarını oynatır;
+        bitince yayın <b>kesildiği videodan ve saniyeden</b> devam eder. Saatler yayın PC'sinin saatine göredir.</p>
+      <div id="sc-list"></div>
+    </div>
+    <div class="card" id="sc-ed-card">
+      <div class="card-h"><h2 id="sc-ed-title">Yeni takvim</h2></div>
+      <div id="sc-ed-empty" class="empty">Düzenlemek için soldan bir kayıt seçin ya da <b>+ Yeni takvim</b> ile başlayın.</div>
+      <div id="sc-ed" style="display:none">
+        <div class="field"><label>Ad</label><input id="sc-name" class="input" maxlength="80" placeholder="ör. Öğle reklam kuşağı"></div>
+        <div class="grid2">
+          <div class="field"><label>Tekrar</label>
+            <select id="sc-repeat" class="input"><option value="once">Tek sefer</option><option value="daily">Her gün</option><option value="weekly">Haftanın belirli günleri</option></select></div>
+          <div class="field" id="sc-date-f"><label>Tarih</label><input type="date" id="sc-date" class="input"></div>
+          <div class="field"><label>Başlangıç saati</label><input type="time" id="sc-time" class="input"></div>
+        </div>
+        <div class="field" id="sc-days-f"><label>Günler</label><div class="days" id="sc-days"></div></div>
+        <div class="grid2">
+          <div class="field"><label>Başlarken</label>
+            <select id="sc-start" class="input"><option value="now">Hemen başla (oynayan videoyu keser)</option><option value="after_current">Oynayan video bitince başla</option></select></div>
+          <div class="field"><label>Oynatma</label>
+            <select id="sc-play" class="input"><option value="count">Listeyi belirli sayıda oynat</option><option value="until">Bitiş saatine kadar döngüde oynat</option></select></div>
+          <div class="field" id="sc-count-f"><label>Kaç tur</label><input type="number" id="sc-count" class="input" min="1" max="100"></div>
+          <div class="field" id="sc-until-f"><label>Bitiş saati</label><input type="time" id="sc-until" class="input"></div>
+        </div>
+        <label class="switch"><input type="checkbox" id="sc-enabled"><span class="sl"></span> Etkin</label>
+        <div class="field"><label>Oynatılacak içerik (sırayla)</label>
+          <div class="sc-add"><select id="sc-pick" class="input"></select><button class="btn primary" id="sc-add">+ Ekle</button></div>
+          <ol id="sc-items" class="list sc-items"></ol>
+          <div id="sc-total" class="small muted"></div>
+        </div>
+        <div class="btnrow">
+          <button class="btn primary" id="sc-save">Kaydet</button>
+          <button class="btn" id="sc-cancel">Vazgeç</button>
+          <button class="btn danger-o" id="sc-del">Sil</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Önümüzdeki 7 gün</h2><span class="small muted" id="sc-clock"></span></div>
+    <div id="sc-upcoming"></div>
+  </div>
+</section>
+
+<!-- ============================================================ EKRAN -->
+<section id="tab-ekran" class="tab">
+  <div class="tk-layout">
+    <div class="tk-left">
+      <div class="card tk-sticky">
+        <div class="card-h"><h2>Önizleme</h2><div class="btnrow tight"><button class="btn xs primary" id="dspv-full">⛶ Tam ekran</button></div></div>
+        <div class="pv-frame" id="pv-display"></div>
+        <div class="btnrow"><button class="btn" id="ds-test">▦ Test desenini göster</button></div>
+        <p class="small muted">Test deseni <b>yayın ekranında</b> da görünür. Ayarı yaparken yayın ekranına bakın: kırmızı çerçeve,
+          sarı köşeler ve dört kenar yazısı tam görünene kadar ilgili kenarın boşluğunu artırın. İşiniz bitince deseni kapatın.</p>
+        <h3 class="sub">Yayın ekranının bildirdiği değerler</h3>
+        <table class="kv" id="ds-info"></table>
+      </div>
+    </div>
+    <div class="tk-right">
+      <div class="card">
+        <h2>Kenar Boşlukları</h2>
+        <p class="small muted hint">Televizyonlar görüntünün kenarlarını kırpabilir (overscan). Yayın; logo, kayan yazı ve acil duyuru dahil
+          bu boşlukların içine sığdırılır.</p>
+        <label class="switch"><input type="checkbox" id="ds-link"><span class="sl"></span> Dört kenarı birlikte ayarla</label>
+        <div class="fgrid">
+          <div class="field"><label>Üst <span class="muted" id="ds-margin_top-v"></span></label><input type="range" id="ds-margin_top" min="0" max="20" step="0.25"></div>
+          <div class="field"><label>Alt <span class="muted" id="ds-margin_bottom-v"></span></label><input type="range" id="ds-margin_bottom" min="0" max="20" step="0.25"></div>
+          <div class="field"><label>Sol <span class="muted" id="ds-margin_left-v"></span></label><input type="range" id="ds-margin_left" min="0" max="20" step="0.25"></div>
+          <div class="field"><label>Sağ <span class="muted" id="ds-margin_right-v"></span></label><input type="range" id="ds-margin_right" min="0" max="20" step="0.25"></div>
+        </div>
+        <div class="btnrow" id="ds-presets">
+          <button class="btn xs" data-all="0">Sıfırla</button>
+          <button class="btn xs" data-all="2.5">TV taşması %2,5</button>
+          <button class="btn xs" data-all="5">TV taşması %5</button>
+          <button class="btn xs" data-nudge="margin_bottom">Alt +0,5</button>
+          <button class="btn xs" data-nudge="margin_top">Üst +0,5</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Yön ve Sığdırma</h2>
+        <div class="grid2">
+          <div class="field"><label>Ekran yönü</label>
+            <select id="ds-rotation" class="input"><option value="0">Yatay (normal)</option><option value="90">Dikey — 90° saat yönünde</option><option value="270">Dikey — 90° saat tersine</option><option value="180">Ters (180°)</option></select></div>
+          <div class="field"><label>Video / görsel sığdırma</label>
+            <select id="ds-fit" class="input"><option value="contain">Tamamını göster (kenarda siyah bant olabilir)</option><option value="cover">Alanı doldur (kenarlar kırpılabilir)</option><option value="fill">Esnet (oran bozulur)</option></select></div>
+          <div class="field"><label>Boşluk rengi</label><input type="color" id="ds-bg"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Çözünürlük hakkında</h2>
+        <p class="small">Yayın penceresi her zaman bilgisayarın ekran çözünürlüğünde açılır ve içerik kendini ona uyarlar. Alt kısım kesiliyorsa sebep çoğunlukla şunlardır:</p>
+        <ul class="small muted tight-list">
+          <li><b>TV taşması (overscan):</b> TV'nin görüntü ayarında <i>Ekrana Sığdır / Just Scan / Tam Piksel / 16:9 Orijinal</i> seçeneğini açın. Bulamazsanız yukarıdaki kenar boşluklarını kullanın.</li>
+          <li><b>Yanlış çözünürlük:</b> Windows'ta Ayarlar → Sistem → Ekran → <i>Ekran çözünürlüğü</i> bölümünde "(Önerilen)" yazan değeri seçin. Linux'ta Ayarlar → Ekranlar.</li>
+          <li><b>Görev çubuğu:</b> Kiosk modunda görünmemelidir; görünüyorsa yayın penceresi tam ekran açılmamıştır (README > Sorun giderme).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ ACİL -->
+<section id="tab-acil" class="tab">
+  <div class="card em-card">
+    <h2>Acil Duyuru Ekranı</h2>
+    <p class="muted">Yayınlandığında normal yayın duraklatılır ve tüm ekranda bu uyarı gösterilir. <b>Normale Dön</b> ile yayın kaldığı yerden devam eder.</p>
+    <div id="em-state" class="em-state"></div>
+    <div class="field"><label>Başlık</label><input id="em-title" class="input big" maxlength="120"></div>
+    <div class="field"><label>Mesaj</label><textarea id="em-msg" class="input" rows="4"></textarea></div>
+    <div class="field-row">
+      <label>Arka plan <input type="color" id="em-bg"></label>
+      <label>Yazı <input type="color" id="em-color"></label>
+      <label class="switch"><input type="checkbox" id="em-blink"><span class="sl"></span> Yanıp sönen çerçeve</label>
+    </div>
+    <div class="field"><label>Hazır şablonlar</label>
+      <div class="btnrow" id="em-presets">
+        <button class="btn xs" data-p="tahliye">Tahliye</button>
+        <button class="btn xs" data-p="yangin">Yangın</button>
+        <button class="btn xs" data-p="toplanti">Genel duyuru</button>
+        <button class="btn xs" data-p="ariza">Teknik arıza</button>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn danger big" id="em-go">⚠ ACİL DUYURUYU YAYINLA</button>
+      <button class="btn success big" id="em-stop">✓ Normale Dön</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ SİSTEM -->
+<section id="tab-sistem" class="tab">
+  <div class="cols">
+    <div class="card">
+      <h2>Erişim Adresleri</h2>
+      <div id="sys-urls"></div>
+      <p class="small muted">Aynı ağdaki herhangi bir bilgisayar/tablet/telefondan bu adreslerle panele girebilirsiniz.
+        IP değişirse yayın ekranında açılışta ve oynatıcı boştayken yeni adres gösterilir.</p>
+    </div>
+    <div class="card">
+      <h2>Disk ve Sistem</h2>
+      <div id="sys-disk"></div>
+      <table class="kv" id="sys-info"></table>
+    </div>
+  </div>
+  <div class="cols">
+    <div class="card">
+      <h2>Oynatıcı</h2>
+      <table class="kv" id="sys-player"></table>
+      <div class="btnrow">
+        <button class="btn" data-cmd="identify">Ekranda adresi göster</button>
+        <button class="btn" data-cmd="restart">Mevcut öğeyi baştan oynat</button>
+        <button class="btn danger-o" data-cmd="reload">Oynatıcı sayfasını yenile</button>
+        <button class="btn danger-o" id="relaunch">Tarayıcıyı baştan aç (ses bozulursa)</button>
+      </div>
+      <a class="small" href="/player" target="_blank">Oynatıcıyı bu cihazda önizle (/player) ↗</a>
+    </div>
+    <div class="card">
+      <h2>Oynatma Ayarları</h2>
+      <div class="field"><label>Görseller için varsayılan ekranda kalma süresi (sn)</label>
+        <input type="number" id="set-imgdur" class="input" min="1" max="86400"></div>
+      <div class="field"><label>Yayın hangi monitörde açılsın?</label>
+        <select id="set-monitor" class="input"></select>
+        <p class="small muted" id="set-monitor-note">Değiştirince yayın ekranı birkaç saniye içinde seçilen monitöre taşınır.</p></div>
+      <label class="switch"><input type="checkbox" id="set-showip"><span class="sl"></span> Açılışta yayın ekranında panel adresini 30 sn göster</label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Kayıtlar (Log)</h2>
+      <div class="btnrow tight">
+        <select id="log-name" class="input sm"><option value="server">Sunucu</option><option value="launcher">Başlatıcı / bekçi</option></select>
+        <button class="btn xs" id="log-refresh">Yenile</button>
+      </div>
+    </div>
+    <pre id="log-view" class="log"></pre>
+  </div>
+  <div class="card credit">
+    <h2>KioskSign</h2>
+    <p class="credit-line">Samed ÇELEBİ tarafından yapılmıştır</p>
+  </div>
+</section>
+</main>
+
+<!-- Her sekmede görünen küçük canlı ekran: ayar yaparken yukarı çıkmanız gerekmez -->
+<div id="pv-float" style="display:none">
+  <div class="pvf-h"><b>Canlı ekran</b>
+    <span><button class="btn xs" id="pvf-fold" title="Küçült / büyüt">–</button>
+    <button class="btn xs" id="pvf-full" title="Tam ekran">⛶</button>
+    <button class="btn xs" id="pvf-close" title="Kapat">✕</button></span></div>
+  <div class="pv-frame" id="pv-mini"></div>
+</div>
+
+<div id="modal" class="modal">
+  <div class="modal-box">
+    <div class="modal-h"><span id="modal-title"></span><button class="btn xs" id="modal-close">✕</button></div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script src="/static/menu.js"></script>
+<script src="/static/panel.js"></script>
+</body>
+</html>

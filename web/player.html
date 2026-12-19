@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/static/icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#12202b">
+<title>KioskSign</title>
+<link rel="stylesheet" href="/static/player.css">
+<link rel="stylesheet" href="/static/menu.css">
+</head>
+<body>
+<div id="screen">
+  <div id="stage">
+    <div class="layer" id="L0"><video playsinline preload="auto"></video><img alt=""><div class="mnhost"></div></div>
+    <div class="layer" id="L1"><video playsinline preload="auto"></video><img alt=""><div class="mnhost"></div></div>
+  </div>
+
+  <div id="idle">
+    <div id="idle-clock"></div>
+    <div id="idle-date"></div>
+    <div id="idle-msg">Çalma listesi boş — yönetim panelinden içerik ekleyin</div>
+    <div id="idle-urls"></div>
+  </div>
+
+  <img id="logo" alt="">
+  <div id="ticker" class="tkbox"><div class="tk-label"></div><div class="tk-view"><div class="tk-track"></div></div><div class="tk-clock"></div></div>
+  <div id="ticker2" class="tkbox"><div class="tk-label"></div><div class="tk-view"><div class="tk-track"></div></div><div class="tk-clock"></div></div>
+  <div id="info"></div>
+  <div id="emergency"><div class="em-box"><div class="em-title"></div><div class="em-msg"></div></div></div>
+  <div id="sound-hint">🔇 Tarayıcı sesi engelledi — sesi açmak için ekrana tıklayın</div>
+  <div id="offline" title="Sunucu bağlantısı yok"></div>
+  <div id="testpattern">
+    <div class="tp-grid"></div>
+    <div class="tp-edge tp-t">▲ ÜST KENAR ▲</div><div class="tp-edge tp-b">▼ ALT KENAR ▼</div>
+    <div class="tp-edge tp-l">◀ SOL</div><div class="tp-edge tp-r">SAĞ ▶</div>
+    <div class="tp-corner c1"></div><div class="tp-corner c2"></div><div class="tp-corner c3"></div><div class="tp-corner c4"></div>
+    <div class="tp-center"><div class="tp-title">EKRAN AYAR DESENİ</div>
+      <div>Kırmızı çerçeve, dört köşe işareti ve tüm kenar yazıları <b>tam görünmelidir</b>.</div>
+      <div>Görünmeyen kenar için panelde <b>Ekran</b> sekmesinden o kenarın boşluğunu artırın.</div>
+      <div class="tp-res" id="tp-res"></div></div>
+  </div>
+</div>
+  <script src="/static/menu.js"></script>
+  <script src="/static/player.js"></script>
+</body>
+</html>
