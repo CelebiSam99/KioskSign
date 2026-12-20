@@ -15,6 +15,7 @@ Samed ÇELEBİ tarafından yapılmıştır.
 - **Arka plan müziği:** Sakin, sözsüz hazır parçalar (programla gelir) ve kendi müziğinizi yükleme. Ses seviyesi ayarı, açılış-kapanışta yumuşak geçiş.
 - **Medya oynatma listesi:** Video ve görsel, sürükle-bırak sıralama, kesintisiz geçiş (çift tampon). MKV/AVI gibi biçimler arka planda ffmpeg ile dönüştürülür.
 - **İki kayan yazı:** Üst üste dizilebilir. Her biri için yazı tipi, renk, hız, bant stili, etiket, saat ve zamanlanmış mesaj ayarı. Kaydetmeden önce canlı önizleme.
+- **Bilgi kutusu:** Ekranın köşesinde dönen küçük kutu: hava durumu (3 günlük tahmin), döviz kurları, altın (gram/çeyrek), kripto (Bitcoin, Ethereum) ve namaz vakitleri. Şehir panelden aranıp seçilir. Köşe, boyut, opaklık, tema ve kart süresi ayarlanır. Veriler ücretsiz ve anahtarsız servislerden çekilir ([public-apis](https://github.com/public-apis/public-apis) listesinden): [Open-Meteo](https://open-meteo.com), [Currency-api](https://github.com/fawazahmed0/exchange-api), [Frankfurter](https://frankfurter.dev), [CoinGecko](https://www.coingecko.com), [Aladhan](https://aladhan.com). Yayın bilgisayarının internete çıkması yeterlidir.
 - **Acil duyuru:** Tek tuşla tüm ekranı kaplayan uyarı.
 - **Logo ve takvim:** Köşe logosu, saat/tarih, zamanlama.
 - **Çoklu monitör:** Yayının hangi monitörde açılacağı panelden seçilir.
@@ -25,6 +26,10 @@ Samed ÇELEBİ tarafından yapılmıştır.
 | Yemek listesi paneli | Sunum → video |
 |---|---|
 | ![](docs/screenshots/2-yemek-listesi-paneli.png) | ![](docs/screenshots/3-sunum-video.png) |
+
+| Bilgi kutusu: hava | Bilgi kutusu: altın | Bilgi kutusu paneli |
+|---|---|---|
+| ![](docs/screenshots/5-bilgi-kutusu-hava.png) | ![](docs/screenshots/6-bilgi-kutusu-altin.png) | ![](docs/screenshots/7-bilgi-kutusu-paneli.png) |
 
 ## Kurulum
 
@@ -361,3 +366,11 @@ Panelde **Yemek Listesi** sekmesi: her güne satır satır yemek yazın, sağdak
 ### 10.4 Sürüm 1.3 notları
 - **İkinci monitör:** Sistem → Oynatma Ayarları → "Yayın hangi monitörde açılsın?". Seçim değişince başlatıcı tarayıcıyı o monitörde yeniden açar.
 - **Ses bozulması:** Tarayıcı her gün `config.json` içindeki `daily_restart_at` saatinde (varsayılan 04:00) otomatik yenilenir. Sistem sekmesindeki "Tarayıcıyı baştan aç" düğmesiyle elle de yenilenebilir.
+
+
+### 10.5 Sürüm 1.4 notları: bilgi kutusu
+- **Sekme:** Bilgi Kutusu. Açma/kapama, köşe, boyut, opaklık, tema, kart süresi, veri yenileme süresi (varsayılan 15 dk) ve şehir.
+- **Servisler:** hava (Open-Meteo), döviz + altın (Currency-api, yedek: Frankfurter), kripto (CoinGecko, yedek: Currency-api), namaz vakitleri (Aladhan, Diyanet yöntemi `method=13`). Hiçbiri anahtar istemez.
+- **Altın:** Ons fiyatından hesaplanır (gram = ons ÷ 31,1035). Çeyrek altın 1,75 g × 22 ayar ≈ 1,603 g saf altın kabul edilir. Kuyumcu fiyatından farklı olabilir.
+- **Hata durumu:** Servis çalışmazsa son başarılı veri gösterilir, hata Bilgi Kutusu sekmesindeki "Veri Durumu" tablosunda ve `data/logs` içinde görünür.
+- **API'ler:** `PUT /api/info`, `GET /api/info/geocode?q=`, `POST /api/info/refresh`.

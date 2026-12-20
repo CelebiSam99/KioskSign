@@ -81,6 +81,19 @@ DEFAULT_STATE = {
         "footer": "Afiyet olsun!",
         "days": [{"items": [], "note": ""} for _ in range(7)],   # 0 = Pazartesi … 6 = Pazar
     },
+    "info": {           # köşe bilgi kutusu: hava durumu, kur, altın, kripto, namaz vakitleri (bkz. server/info.py)
+        "enabled": False,
+        "position": "top-right",    # top-left | top-right | bottom-left | bottom-right
+        "size": 1.0,                # 0.6 – 2.0
+        "theme": "dark",            # dark | light
+        "opacity": 0.92,
+        "rotate_seconds": 8,        # kartlar arasında dönme süresi
+        "refresh_minutes": 15,
+        "city": {"name": "İstanbul", "lat": 41.0138, "lon": 28.9497, "tz": "Europe/Istanbul"},
+        "cards": {"weather": True, "fx": True, "gold": True, "crypto": False, "prayer": False},
+        "currencies": ["USD", "EUR", "GBP"],
+    },
+    "info_data": {"weather": None, "fx": None, "gold": None, "crypto": None, "prayer": None, "errors": {}, "updated": 0},
     "music": {},        # arka plan müzikleri: id -> {id, name, filename, duration, size, builtin, credit}
     "video_jobs": {},   # sunum → video işleri: id -> {id, name, status, progress, ...}
     "schedules": [],    # takvimli yayınlar (bkz. server/scheduler.py)

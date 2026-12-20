@@ -78,7 +78,7 @@
     if (PV.tab === 'ticker') ensureFrame('pv-ticker', () => postDraft()); else dropFrame('pv-ticker');
     if (PV.tab === 'ekran') ensureFrame('pv-display'); else dropFrame('pv-display');
     // Sabit mini canlı ekran: kendi sabit önizlemesi olmayan sekmelerde, Yayın sekmesinde ise büyük önizleme görünümden çıkınca
-    const needMini = !PV.miniOff && (['takvim', 'logo', 'acil', 'sistem', 'sunum'].includes(PV.tab)
+    const needMini = !PV.miniOff && (['takvim', 'logo', 'acil', 'sistem', 'sunum', 'bilgi'].includes(PV.tab)
       || (PV.tab === 'yayin' && !PV.hidden && !PV.cardVisible));
     $('#pv-float').style.display = needMini ? 'block' : 'none';
     $('#pv-float').classList.toggle('fold', PV.fold);
@@ -109,7 +109,7 @@
   };
 
   // ------------------------------------------------------------ sekmeler
-  const TABS = ['yayin', 'yemek', 'sunum', 'takvim', 'logo', 'ticker', 'ekran', 'acil', 'sistem'];
+  const TABS = ['yayin', 'yemek', 'sunum', 'takvim', 'logo', 'ticker', 'bilgi', 'ekran', 'acil', 'sistem'];
   function showTab(t) {
     if (!TABS.includes(t)) t = 'yayin';
     $$('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
@@ -139,12 +139,70 @@
   }
 
   function renderAll() {
-    renderPlaylist(); renderLibrary(); renderLogo(); renderTicker(); renderEmergency(); renderVolume(); renderSettings(); renderDisplay(); renderSchedules(); renderMenuTab(); renderSlides(); renderStatus();
+    renderPlaylist(); renderLibrary(); renderLogo(); renderTicker(); renderEmergency(); renderVolume(); renderSettings(); renderDisplay(); renderSchedules(); renderMenuTab(); renderSlides(); renderInfoTab(); renderStatus();
   }
 
   const kindIcon = (k) => (k === 'video' ? '🎬' : k === 'menu' ? '📋' : '🖼');
   const kindName = (k) => (k === 'video' ? 'Video' : k === 'menu' ? 'Yemek listesi' : 'Görsel');
   const timedSecs = (m, p) => (m.kind === 'menu' ? (p.duration || S.menu.slide_seconds) : (p.duration || S.player.default_image_duration));
+
+
+  // ------------------------------------------------------------ bilgi kutusu
+  const IB_CUR = ['USD', 'EUR', 'GBP', 'CHF', 'SAR', 'JPY'];
+  const IB_NAMES = { weather: 'Hava durumu', fx: 'Döviz', gold: 'Altın', crypto: 'Kripto', prayer: 'Namaz vakitleri' };
+  function saveInfo(patch, ok) { return run(api('PUT', '/api/info', patch), ok); }
+  function renderInfoTab() {
+    const I = S.info; if (!I) return;
+    $('#ib-en').checked = !!I.enabled;
+    $$('#ib-pos button').forEach((b) => b.classList.toggle('on', b.dataset.pos === I.position));
+    if (!isEditing($('#tab-bilgi'))) {
+      $('#ib-size').value = I.size; $('#ib-op').value = I.opacity; $('#ib-theme').value = I.theme;
+      $('#ib-rot').value = I.rotate_seconds; $('#ib-ref').value = I.refresh_minutes;
+    }
+    $('#ib-size-v').textContent = `(%${Math.round($('#ib-size').value * 100)})`;
+    $('#ib-op-v').textContent = `(%${Math.round($('#ib-op').value * 100)})`;
+    $('#ib-city').textContent = I.city.name;
+    $$('#ib-cards input').forEach((c) => { c.checked = !!I.cards[c.dataset.card]; });
+    const cur = $('#ib-cur');
+    if (!cur.children.length) cur.innerHTML = IB_CUR.map((c) => `<label><input type="checkbox" value="${c}"> ${c}</label>`).join('');
+    $$('#ib-cur input').forEach((c) => { c.checked = I.currencies.includes(c.value); });
+    const D = S.info_data || {}, E = D.errors || {};
+    const when = (x) => (x ? new Date(x * 1000).toLocaleString('tr-TR') : '—');
+    const rows = [['Son güncelleme', when(D.updated)]];
+    Object.keys(IB_NAMES).forEach((k) => {
+      if (!I.cards[k]) return;
+      const err = E[k === 'gold' || k === 'fx' ? (E.fx ? 'fx' : k) : k];
+      rows.push([IB_NAMES[k], err ? `Hata: ${err}` : (D[k] ? 'Tamam' : 'Veri bekleniyor')]);
+    });
+    $('#ib-status').innerHTML = rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+  }
+  $('#ib-en').onchange = (e) => saveInfo({ enabled: e.target.checked }, 'Kaydedildi');
+  $$('#ib-pos button').forEach((b) => { b.onclick = () => saveInfo({ position: b.dataset.pos }); });
+  $('#ib-size').oninput = (e) => { $('#ib-size-v').textContent = `(%${Math.round(e.target.value * 100)})`; };
+  $('#ib-size').onchange = (e) => saveInfo({ size: +e.target.value });
+  $('#ib-op').oninput = (e) => { $('#ib-op-v').textContent = `(%${Math.round(e.target.value * 100)})`; };
+  $('#ib-op').onchange = (e) => saveInfo({ opacity: +e.target.value });
+  $('#ib-theme').onchange = (e) => saveInfo({ theme: e.target.value });
+  $('#ib-rot').onchange = (e) => saveInfo({ rotate_seconds: Math.min(120, Math.max(3, +e.target.value || 8)) }, 'Kaydedildi');
+  $('#ib-ref').onchange = (e) => saveInfo({ refresh_minutes: Math.min(240, Math.max(5, +e.target.value || 15)) }, 'Kaydedildi');
+  $('#ib-cards').onchange = (e) => { if (e.target.dataset.card) saveInfo({ cards: { [e.target.dataset.card]: e.target.checked } }); };
+  $('#ib-cur').onchange = () => saveInfo({ currencies: $$('#ib-cur input:checked').map((c) => c.value) });
+  $('#ib-refresh').onclick = (e) => { e.target.disabled = true; run(api('POST', '/api/info/refresh'), 'Güncellendi').finally(() => { e.target.disabled = false; }); };
+  async function ibFind() {
+    const q = $('#ib-q').value.trim(); const box = $('#ib-results');
+    if (q.length < 2) return;
+    box.innerHTML = '<span class="muted small">Aranıyor…</span>';
+    try {
+      const d = await api('GET', '/api/info/geocode?q=' + encodeURIComponent(q));
+      if (!d.results.length) { box.innerHTML = '<span class="muted small">Sonuç bulunamadı</span>'; return; }
+      box.innerHTML = d.results.map((r, i) => `<button data-i="${i}">${esc(r.name)}${r.admin ? ', ' + esc(r.admin) : ''} — ${esc(r.country)}</button>`).join('');
+      box.querySelectorAll('button').forEach((b) => {
+        b.onclick = () => { const r = d.results[+b.dataset.i]; saveInfo({ city: { name: r.name, lat: r.lat, lon: r.lon, tz: r.tz || '' } }, 'Şehir seçildi').then(() => { box.innerHTML = ''; $('#ib-q').value = ''; }); };
+      });
+    } catch (e) { box.innerHTML = ''; toast(e.message, 'err'); }
+  }
+  $('#ib-find').onclick = ibFind;
+  $('#ib-q').onkeydown = (e) => { if (e.key === 'Enter') ibFind(); };
 
   // ------------------------------------------------------------ küçük resim
   function thumbHtml(m) {

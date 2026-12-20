@@ -9,6 +9,7 @@ import logging
 import os
 import shutil
 import socket
+import threading
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -30,7 +31,7 @@ from .config import (CFG, DATA, LOG_DIR, LOGO_DIR, MEDIA_DIR, MUSIC_DIR, STATE_P
 from .net import MDNS, get_ips
 from .state import Store
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 log = logging.getLogger("kiosksign")
 
 
@@ -137,6 +138,16 @@ async def _housekeeping():
             log.debug("Çöp temizliği: %s", exc)
 
 
+async def _info_loop():
+    from . import info
+    while True:
+        try:
+            await asyncio.to_thread(info.refresh, store, hub.push_state_threadsafe)
+        except Exception as exc:
+            log.warning("Bilgi kutusu döngüsü: %s", exc)
+        await asyncio.sleep(60)
+
+
 def banner():
     ips = get_ips()
     port = CFG["port"]
@@ -187,8 +198,10 @@ async def lifespan(app):
     store.update(lambda s: s["display"].__setitem__("test_pattern", False))   # test deseni açılışta kapalı
     hk = asyncio.create_task(_housekeeping())
     sch_task = asyncio.create_task(_scheduler_loop())
+    info_task = asyncio.create_task(_info_loop())
     banner()
     yield
+    info_task.cancel()
     hk.cancel()
     sch_task.cancel()
     worker.stop()
@@ -882,6 +895,85 @@ async def put_player(body: PlayerSettings):
     store.update(lambda s: s["player"].update(data))
     await hub.push_state()
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- bilgi kutusu (hava / kur / altın / kripto / namaz)
+class InfoCity(BaseModel):
+    name: str = Field(..., max_length=80)
+    lat: float = Field(..., ge=-90, le=90)
+    lon: float = Field(..., ge=-180, le=180)
+    tz: str = Field("", max_length=60)
+
+
+class InfoCards(BaseModel):
+    weather: Optional[bool] = None
+    fx: Optional[bool] = None
+    gold: Optional[bool] = None
+    crypto: Optional[bool] = None
+    prayer: Optional[bool] = None
+
+
+class InfoSettings(BaseModel):
+    enabled: Optional[bool] = None
+    position: Optional[str] = None
+    theme: Optional[str] = None
+    size: Optional[float] = Field(None, ge=0.5, le=2.5)
+    opacity: Optional[float] = Field(None, ge=0.3, le=1)
+    rotate_seconds: Optional[float] = Field(None, ge=3, le=120)
+    refresh_minutes: Optional[int] = Field(None, ge=5, le=240)
+    city: Optional[InfoCity] = None
+    cards: Optional[InfoCards] = None
+    currencies: Optional[list[str]] = None
+
+
+INFO_CURRENCIES = {"USD", "EUR", "GBP", "CHF", "SAR", "JPY", "AUD", "CAD", "RUB", "AZN"}
+
+
+@app.put("/api/info")
+async def put_info(body: InfoSettings):
+    data = body.model_dump(exclude_none=True)
+    if "position" in data and data["position"] not in ("top-left", "top-right", "bottom-left", "bottom-right"):
+        raise HTTPException(400, "Geçersiz konum")
+    if "theme" in data and data["theme"] not in ("dark", "light"):
+        raise HTTPException(400, "Geçersiz tema")
+    if "currencies" in data:
+        data["currencies"] = [c.upper() for c in data["currencies"] if c.upper() in INFO_CURRENCIES][:6]
+    cards = data.pop("cards", None)
+
+    def fn(s):
+        s["info"].update(data)
+        if cards:
+            s["info"]["cards"].update({k: v for k, v in cards.items() if v is not None})
+    store.update(fn)
+    await hub.push_state()
+    threading.Thread(target=_info_now, daemon=True).start()
+    return {"ok": True}
+
+
+def _info_now(force=False):
+    from . import info
+    try:
+        info.refresh(store, hub.push_state_threadsafe, force=force)
+    except Exception as exc:
+        log.warning("Bilgi kutusu yenilenemedi: %s", exc)
+
+
+@app.post("/api/info/refresh")
+async def info_refresh():
+    await asyncio.to_thread(_info_now, True)
+    return {"ok": True, "errors": store.snapshot()["info_data"].get("errors", {})}
+
+
+@app.get("/api/info/geocode")
+async def info_geocode(q: str):
+    from . import info
+    q = q.strip()
+    if len(q) < 2:
+        return {"results": []}
+    try:
+        return {"results": await asyncio.to_thread(info.geocode, q)}
+    except Exception as exc:
+        raise HTTPException(502, f"Şehir araması yapılamadı (internet bağlantısını kontrol edin): {exc}")
 
 
 @app.get("/api/monitors")

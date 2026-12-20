@@ -281,3 +281,10 @@ code { background: #0b0e13; padding: 1px 5px; border-radius: 4px; font-size: 12p
 @media (max-width: 1000px) {
   .tk-sticky .pv-frame { position: fixed; right: 10px; bottom: 10px; width: min(52vw, 340px); z-index: 45; box-shadow: 0 10px 34px rgba(0,0,0,.6); }
 }
+
+/* Bilgi kutusu sekmesi */
+.ib-results { display: grid; gap: 6px; margin-top: 8px; }
+.ib-results button { text-align: left; background: var(--card2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; cursor: pointer; }
+.ib-results button:hover { border-color: var(--accent); }
+.checks { display: grid; gap: 8px; } .checks.inline { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.checks.inline label { display: inline-flex; align-items: center; gap: 6px; }

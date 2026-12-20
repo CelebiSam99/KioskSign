@@ -359,6 +359,7 @@
     applyEmergency();
     layers.forEach((l) => applyAudio(l.video));
     refreshMenus();
+    renderInfo();
 
     if (!started) {
       started = true;
@@ -387,6 +388,12 @@
     curIndex = idx;
     prepareNext();
   }
+
+  function renderInfo() {
+    const box = document.getElementById('infobox');
+    if (box && window.InfoBox && state) window.InfoBox.render(box, state, SCREEN);
+  }
+  window.addEventListener('resize', () => { const b = document.getElementById('infobox'); if (b) b._sig = null; renderInfo(); });
 
   // Yemek listesi değişince / gün değişince açık katmanlardaki menüyü yeniden çiz
   function refreshMenus() {

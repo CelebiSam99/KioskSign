@@ -29,6 +29,7 @@
   <button data-tab="takvim">Takvim</button>
   <button data-tab="logo">Logo</button>
   <button data-tab="ticker">Kayan Yazı</button>
+  <button data-tab="bilgi">Bilgi Kutusu</button>
   <button data-tab="ekran">Ekran</button>
   <button data-tab="acil">Acil Duyuru</button>
   <button data-tab="sistem">Sistem</button>
@@ -337,6 +338,48 @@
 </section>
 
 <!-- ============================================================ EKRAN -->
+<section id="tab-bilgi" class="tab">
+  <div class="cols">
+    <div class="card">
+      <div class="card-h"><h2>Bilgi Kutusu</h2>
+        <label class="switch"><input type="checkbox" id="ib-en"><span class="sl"></span> Ekranda göster</label></div>
+      <p class="small muted hint">Yayının köşesinde küçük bir kutu durur; hava durumu, döviz, altın, kripto ve namaz vakitleri kartları sırayla döner. Veriler ücretsiz servislerden (Open-Meteo, Currency-api, Frankfurter, CoinGecko, Aladhan) bu bilgisayarda çekilir.</p>
+      <div class="field"><label>Köşe</label>
+        <div class="seg" id="ib-pos">
+          <button data-pos="top-left">Sol üst</button><button data-pos="top-right">Sağ üst</button>
+          <button data-pos="bottom-left">Sol alt</button><button data-pos="bottom-right">Sağ alt</button>
+        </div></div>
+      <div class="field"><label>Boyut <span id="ib-size-v" class="muted"></span></label><input type="range" id="ib-size" min="0.6" max="2" step="0.05"></div>
+      <div class="field"><label>Opaklık <span id="ib-op-v" class="muted"></span></label><input type="range" id="ib-op" min="0.4" max="1" step="0.05"></div>
+      <div class="field"><label>Tema</label>
+        <select id="ib-theme" class="input"><option value="dark">Koyu</option><option value="light">Açık</option></select></div>
+      <div class="field"><label>Kartlar arası süre (sn)</label><input type="number" id="ib-rot" class="input" min="3" max="120"></div>
+      <div class="field"><label>Veriyi yenileme (dk)</label><input type="number" id="ib-ref" class="input" min="5" max="240"></div>
+    </div>
+    <div class="card">
+      <h2>Şehir</h2>
+      <p class="small">Seçili: <b id="ib-city"></b></p>
+      <div class="btnrow tight"><input type="text" id="ib-q" class="input" placeholder="Şehir ara (örn. Kütahya)"><button class="btn" id="ib-find">Ara</button></div>
+      <div id="ib-results" class="ib-results"></div>
+      <h2 style="margin-top:18px">Kartlar</h2>
+      <div class="checks" id="ib-cards">
+        <label class="switch"><input type="checkbox" data-card="weather"><span class="sl"></span> Hava durumu (Open-Meteo)</label>
+        <label class="switch"><input type="checkbox" data-card="fx"><span class="sl"></span> Döviz kurları</label>
+        <label class="switch"><input type="checkbox" data-card="gold"><span class="sl"></span> Altın (gram / çeyrek)</label>
+        <label class="switch"><input type="checkbox" data-card="crypto"><span class="sl"></span> Kripto (Bitcoin, Ethereum)</label>
+        <label class="switch"><input type="checkbox" data-card="prayer"><span class="sl"></span> Namaz vakitleri (Aladhan, Diyanet yöntemi)</label>
+      </div>
+      <div class="field" style="margin-top:12px"><label>Gösterilecek dövizler</label>
+        <div class="checks inline" id="ib-cur"></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Veri Durumu</h2><button class="btn" id="ib-refresh">Şimdi güncelle</button></div>
+    <table class="kv" id="ib-status"></table>
+    <p class="small muted">Altın fiyatı ons fiyatından hesaplanır, çeyrek altın yaklaşık değerdir. Kuyumcu fiyatından farklı olabilir. Bir servis çalışmazsa son başarılı veri gösterilir.</p>
+  </div>
+</section>
+
 <section id="tab-ekran" class="tab">
   <div class="tk-layout">
     <div class="tk-left">
