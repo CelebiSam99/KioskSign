@@ -572,8 +572,13 @@
       { k: 'label_text', t: 'text', l: 'Etiket metni', max: 40, show: (t) => t.label_enabled },
       { k: 'clock_enabled', t: 'check', l: 'Sağda saat göster' },
       { k: 'clock_seconds', t: 'check', l: 'Saniyeyi göster', show: (t) => t.clock_enabled },
-      { k: 'label_bg', t: 'color', l: 'Etiket / saat zemini', show: (t) => t.label_enabled || t.clock_enabled },
-      { k: 'label_color', t: 'color', l: 'Etiket / saat yazısı', show: (t) => t.label_enabled || t.clock_enabled },
+      { k: 'popup_enabled', t: 'check', l: 'Açılır küçük kutu göster (saat / hava durumu)', full: true },
+      { k: 'popup_content', t: 'select', l: 'Kutuda ne gösterilsin?', o: [['both', 'Saat ve hava sırayla'], ['time', 'Yalnız saat ve tarih'], ['weather', 'Yalnız hava durumu']], show: (t) => t.popup_enabled },
+      { k: 'popup_side', t: 'select', l: 'Hangi tarafta açılsın?', o: [['right', 'Sağ (saatin üstü)'], ['left', 'Sol (etiketin üstü)']], show: (t) => t.popup_enabled },
+      { k: 'popup_every', t: 'number', l: 'Kaç dakikada bir açılsın?', min: 1, max: 240, show: (t) => t.popup_enabled },
+      { k: 'popup_for', t: 'number', l: 'Kaç saniye açık kalsın?', min: 3, max: 120, show: (t) => t.popup_enabled },
+      { k: 'label_bg', t: 'color', l: 'Etiket / saat / kutu zemini', show: (t) => t.label_enabled || t.clock_enabled || t.popup_enabled },
+      { k: 'label_color', t: 'color', l: 'Etiket / saat / kutu yazısı', show: (t) => t.label_enabled || t.clock_enabled || t.popup_enabled },
     ]],
   ];
   const TK_FIELDS = TK_GROUPS.flatMap((g) => g[1]);

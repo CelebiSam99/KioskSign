@@ -142,7 +142,10 @@ def refresh(store, push, force=False):
     now = time.time()
     snap = store.snapshot()
     cfg, data = snap["info"], snap["info_data"]
-    tick_weather = any(snap.get(k, {}).get("enabled") and snap.get(k, {}).get("auto_weather") for k in ("ticker", "ticker2"))
+    def _wants(k):
+        T = snap.get(k, {})
+        return bool(T.get("enabled") and (T.get("auto_weather") or (T.get("popup_enabled") and T.get("popup_content") in ("both", "weather"))))
+    tick_weather = _wants("ticker") or _wants("ticker2")
     if not cfg.get("enabled") and not tick_weather and not force:
         return
     cards, city = dict(cfg["cards"]), cfg["city"]

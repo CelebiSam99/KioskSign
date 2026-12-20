@@ -28,3 +28,13 @@
 .ib-dots i { width: calc(var(--iu) * .4); height: calc(var(--iu) * .4); border-radius: 50%; background: currentColor; opacity: .25; }
 .ib-dots i.on { opacity: .8; }
 .infobox:has(.ib-dots) { padding-bottom: calc(var(--iu) * 2); }
+
+/* Kayan yazı etiket/saat alanındaki açılır küçük kutu */
+.tkpop { position: absolute; z-index: 35; display: flex; align-items: center; gap: .55em; padding: .45em .8em; border-radius: .7em;
+  box-shadow: 0 .3em 1.2em rgba(0, 0, 0, .45); opacity: 0; visibility: hidden; transform: translateY(.6em); transition: opacity .4s, transform .4s, visibility 0s .4s;
+  pointer-events: none; line-height: 1.2; font-variant-numeric: tabular-nums; max-width: 60cqw; white-space: nowrap; }
+.tkpop.top-anchor { transform: translateY(-.6em); }
+.tkpop.on { opacity: 1; visibility: visible; transform: none; transition: opacity .4s, transform .4s, visibility 0s; }
+.tkpop b { font-weight: 800; } .tkpop small { display: block; font-size: .62em; opacity: .85; font-weight: 600; }
+.tkpop .big { font-size: 1.5em; font-weight: 800; }
+.tkpop .tp-ic { width: 2em; height: 2em; flex: none; }

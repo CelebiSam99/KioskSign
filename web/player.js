@@ -582,6 +582,49 @@
       label: box.querySelector('.tk-label'), clock: box.querySelector('.tk-clock'), st: { key: '', anim: null, rot: null, i: 0 } };
   }
   const TK = [mkTk('ticker', 'ticker'), mkTk('ticker2', 'ticker2')];
+  TK.forEach((I) => { I.pop = document.createElement('div'); I.pop.className = 'tkpop'; SCREEN.appendChild(I.pop); });
+
+  // Etiket/saat alanının yanında açılan küçük kutu: her N dakikada bir, N sn boyunca saat ve/veya hava durumu
+  function popKind(T, now) {
+    if (!T.enabled || !T.popup_enabled) return null;
+    const every = Math.max(1, Number(T.popup_every) || 5) * 60000, dur = Math.max(3, Number(T.popup_for) || 10) * 1000;
+    const ph = now % every;
+    if (ph >= dur) return null;
+    const haveW = !!(state && state.info_data && state.info_data.weather && state.info_data.weather.temp != null);
+    let kinds = T.popup_content === 'time' ? ['time'] : T.popup_content === 'weather' ? ['weather'] : ['time', 'weather'];
+    kinds = kinds.filter((k) => k !== 'weather' || haveW);
+    if (!kinds.length) return null;
+    return kinds[Math.min(kinds.length - 1, Math.floor(ph / (dur / kinds.length)))];
+  }
+  function popHtml(kind) {
+    if (kind === 'time') return `<div><span class="big lv-time">${timeStr()}</span><small class="lv-date">${dateStr()}</small></div>`;
+    const w = state.info_data.weather, IB = window.InfoBox;
+    const [desc, ic] = IB.wmo(w.code);
+    const city = (state.info && state.info.city && state.info.city.name) || '';
+    const tm = w.days && w.days[1];
+    const next = tm ? ` · Yarın ${Math.round(tm.tmax)}°/${Math.round(tm.tmin)}°` : '';
+    return `${IB.icon(ic, 'tp-ic')}<div><span class="big">${Math.round(w.temp)}°C</span> ${escHtml(desc)}<small>${escHtml(city)}${next}</small></div>`;
+  }
+  function tickPopups() {
+    const now = Date.now();
+    TK.forEach((I) => {
+      const T = cfgOf(I), pop = I.pop;
+      const kind = I.box.style.display === 'none' ? null : popKind(T, now);
+      if (!kind) { pop.classList.remove('on'); pop._k = null; return; }
+      const top = T.position === 'top', gap = 6;
+      const st = pop.style;
+      st.fontFamily = I.box.style.fontFamily; st.fontSize = `calc(${I.box.style.fontSize || '4.5cqh'} * .8)`;
+      st.background = T.label_bg || '#d10000'; st.color = T.label_color || '#fff';
+      const mx = Number(T.margin_x) || 0;
+      if (T.popup_side === 'left') { st.left = mx + 'cqw'; st.right = 'auto'; } else { st.right = mx + 'cqw'; st.left = 'auto'; }
+      if (top) { st.top = (I.box.offsetTop + I.box.offsetHeight + gap) + 'px'; st.bottom = 'auto'; }
+      else { st.bottom = (SCREEN.clientHeight - I.box.offsetTop + gap) + 'px'; st.top = 'auto'; }
+      pop.classList.toggle('top-anchor', top);
+      if (pop._k !== kind) { pop._k = kind; pop.innerHTML = popHtml(kind); }
+      pop.classList.add('on');
+    });
+  }
+  setInterval(tickPopups, 1000);
   const cfgOf = (I) => draftTickers[I.key] || (state && state[I.key]) || {};
   function stopTicker(I) {
     if (I.st.anim) I.st.anim.cancel();

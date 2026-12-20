@@ -379,3 +379,10 @@ Panelde **Yemek Listesi** sekmesi: her güne satır satır yemek yazın, sağdak
 - **Kayan Yazı → Otomatik Saat ve Hava:** "Saat 14:30 · 20 Aralık Pazar" ve "Kütahya 3°C, Yağmurlu · Yarın 4°/0° Kapalı" mesajları kendiliğinden eklenir. Şehir, Bilgi Kutusu sekmesindeki şehirdir. Bilgi Kutusu kapalı olsa da hava verisi çekilir.
 - **Döngü:** "Kaç dakikada bir görünsün" 0 ise mesajlar sürekli akar. 10 yazılırsa her 10 dakikada bir (saat başından itibaren hizalı) "her seferinde kaç saniye" boyunca görünür, sonra yalnızca normal mesajlar kalır. Hiç normal mesaj yoksa o aralıkta bant gizlenir.
 - **Yer tutucular:** Mesaj metnine `{saat}` ve `{tarih}` yazılırsa saniyede bir güncellenir.
+
+### 10.7 Sürüm 1.6 notları: açılır küçük kutu
+- **Kayan Yazı → Etiket ve Saat → "Açılır küçük kutu":** Etiketin ya da saatin hemen üstünde (üst bantta altında) küçük bir kutu açılır ve saat/tarih ve/veya hava durumunu gösterir. Kutunun rengi etiket/saat rengiyle aynıdır.
+- **Ayarlar:** içerik (saat ve hava sırayla / yalnız saat / yalnız hava), taraf (sağ: saatin üstü, sol: etiketin üstü), "kaç dakikada bir" ve "kaç saniye açık kalsın". Zamanlama saat başından hizalıdır (ör. 5 dk: :00, :05, :10…).
+- Hava verisi Bilgi Kutusu sekmesindeki şehirden gelir.
+
+![Açılır kutu](docs/screenshots/8-acilir-kutu.png)

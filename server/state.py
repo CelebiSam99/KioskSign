@@ -45,6 +45,11 @@ DEFAULT_STATE = {
         "auto_weather": False,    # kayan yazıya otomatik hava durumu mesajı ekle (şehir: Bilgi Kutusu)
         "auto_every": 0,          # 0 = sürekli | N = her N dakikada bir görünür
         "auto_for": 30,           # "her N dakikada bir" seçiliyken kaç saniye görünür
+        "popup_enabled": False,   # etiket/saat alanının yanında açılır küçük kutu (saat / hava)
+        "popup_content": "both",  # both | time | weather
+        "popup_side": "right",    # right | left
+        "popup_every": 5,         # dakikada bir açılır
+        "popup_for": 10,          # saniye açık kalır
         "messages": [],            # [{id, text, enabled, color, start, end}]
     },
     "emergency": {
