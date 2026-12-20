@@ -14,7 +14,7 @@ Samed ÇELEBİ tarafından yapılmıştır.
 - **Sunum → video:** PowerPoint (PPTX/PPT/PPSX/ODP) veya PDF dosyasını yükleyin, MP4'e dönüşsün. PowerPoint'teki slayt süreleri kullanılabilir. Geçiş efekti, 720p/1080p, ilerleme çubuğu.
 - **Arka plan müziği:** Sakin, sözsüz hazır parçalar (programla gelir) ve kendi müziğinizi yükleme. Ses seviyesi ayarı, açılış-kapanışta yumuşak geçiş.
 - **Medya oynatma listesi:** Video ve görsel, sürükle-bırak sıralama, kesintisiz geçiş (çift tampon). MKV/AVI gibi biçimler arka planda ffmpeg ile dönüştürülür.
-- **İki kayan yazı:** Üst üste dizilebilir. Her biri için yazı tipi, renk, hız, bant stili, etiket, saat ve zamanlanmış mesaj ayarı. Kaydetmeden önce canlı önizleme.
+- **İki kayan yazı:** Üst üste dizilebilir. Otomatik saat ve hava durumu mesajı eklenebilir, sürekli ya da "her N dakikada bir N saniye" görünecek şekilde. Mesajlara `{saat}` ve `{tarih}` yazılırsa canlı güncellenir. Her biri için yazı tipi, renk, hız, bant stili, etiket, saat ve zamanlanmış mesaj ayarı. Kaydetmeden önce canlı önizleme.
 - **Bilgi kutusu:** Ekranın köşesinde dönen küçük kutu: hava durumu (3 günlük tahmin), döviz kurları, altın (gram/çeyrek), kripto (Bitcoin, Ethereum) ve namaz vakitleri. Şehir panelden aranıp seçilir. Köşe, boyut, opaklık, tema ve kart süresi ayarlanır. Veriler ücretsiz ve anahtarsız servislerden çekilir ([public-apis](https://github.com/public-apis/public-apis) listesinden): [Open-Meteo](https://open-meteo.com), [Currency-api](https://github.com/fawazahmed0/exchange-api), [Frankfurter](https://frankfurter.dev), [CoinGecko](https://www.coingecko.com), [Aladhan](https://aladhan.com). Yayın bilgisayarının internete çıkması yeterlidir.
 - **Acil duyuru:** Tek tuşla tüm ekranı kaplayan uyarı.
 - **Logo ve takvim:** Köşe logosu, saat/tarih, zamanlama.
@@ -374,3 +374,8 @@ Panelde **Yemek Listesi** sekmesi: her güne satır satır yemek yazın, sağdak
 - **Altın:** Ons fiyatından hesaplanır (gram = ons ÷ 31,1035). Çeyrek altın 1,75 g × 22 ayar ≈ 1,603 g saf altın kabul edilir. Kuyumcu fiyatından farklı olabilir.
 - **Hata durumu:** Servis çalışmazsa son başarılı veri gösterilir, hata Bilgi Kutusu sekmesindeki "Veri Durumu" tablosunda ve `data/logs` içinde görünür.
 - **API'ler:** `PUT /api/info`, `GET /api/info/geocode?q=`, `POST /api/info/refresh`.
+
+### 10.6 Sürüm 1.5 notları: kayan yazıda otomatik saat ve hava
+- **Kayan Yazı → Otomatik Saat ve Hava:** "Saat 14:30 · 20 Aralık Pazar" ve "Kütahya 3°C, Yağmurlu · Yarın 4°/0° Kapalı" mesajları kendiliğinden eklenir. Şehir, Bilgi Kutusu sekmesindeki şehirdir. Bilgi Kutusu kapalı olsa da hava verisi çekilir.
+- **Döngü:** "Kaç dakikada bir görünsün" 0 ise mesajlar sürekli akar. 10 yazılırsa her 10 dakikada bir (saat başından itibaren hizalı) "her seferinde kaç saniye" boyunca görünür, sonra yalnızca normal mesajlar kalır. Hiç normal mesaj yoksa o aralıkta bant gizlenir.
+- **Yer tutucular:** Mesaj metnine `{saat}` ve `{tarih}` yazılırsa saniyede bir güncellenir.

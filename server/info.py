@@ -142,9 +142,14 @@ def refresh(store, push, force=False):
     now = time.time()
     snap = store.snapshot()
     cfg, data = snap["info"], snap["info_data"]
-    if not cfg.get("enabled") and not force:
+    tick_weather = any(snap.get(k, {}).get("enabled") and snap.get(k, {}).get("auto_weather") for k in ("ticker", "ticker2"))
+    if not cfg.get("enabled") and not tick_weather and not force:
         return
-    cards, city = cfg["cards"], cfg["city"]
+    cards, city = dict(cfg["cards"]), cfg["city"]
+    if tick_weather:
+        cards["weather"] = True
+    if not cfg.get("enabled"):
+        cards = {k: (v if k == "weather" and tick_weather else (v if force else False)) for k, v in cards.items()}
     codes = [c for c in cfg.get("currencies", []) if isinstance(c, str)]
     every = max(5, int(cfg.get("refresh_minutes", 15))) * 60
     stamps = data.get("stamps", {})

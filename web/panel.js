@@ -561,6 +561,12 @@
       { k: 'border_width', t: 'range', l: 'Çerçeve / vurgu çizgisi', min: 0, max: 10, step: 1, u: ' px', show: hasBand },
       { k: 'border_color', t: 'color', l: 'Çizgi rengi', show: (t) => hasBand(t) && t.border_width > 0 },
     ]],
+    ['Otomatik Saat ve Hava', [
+      { k: 'auto_time', t: 'check', l: 'Saati mesaj olarak ekle ("Saat 14:30 · 20 Aralık Pazar")', full: true },
+      { k: 'auto_weather', t: 'check', l: 'Hava durumunu mesaj olarak ekle (şehir: Bilgi Kutusu sekmesi)', full: true },
+      { k: 'auto_every', t: 'number', l: 'Kaç dakikada bir görünsün? (0 = sürekli)', min: 0, max: 240, show: (t) => t.auto_time || t.auto_weather },
+      { k: 'auto_for', t: 'number', l: 'Her seferinde kaç saniye görünsün?', min: 5, max: 600, show: (t) => (t.auto_time || t.auto_weather) && t.auto_every > 0 },
+    ]],
     ['Etiket ve Saat', [
       { k: 'label_enabled', t: 'check', l: 'Solda sabit etiket göster' },
       { k: 'label_text', t: 'text', l: 'Etiket metni', max: 40, show: (t) => t.label_enabled },

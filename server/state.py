@@ -41,6 +41,10 @@ DEFAULT_STATE = {
         "radius": 0, "border_width": 0, "border_color": "#ffffff",
         "label_enabled": False, "label_text": "DUYURU", "label_bg": "#d10000", "label_color": "#ffffff",
         "clock_enabled": False, "clock_seconds": False,
+        "auto_time": False,       # kayan yazıya otomatik "Saat 14:30 · 20 Aralık Pazar" mesajı ekle
+        "auto_weather": False,    # kayan yazıya otomatik hava durumu mesajı ekle (şehir: Bilgi Kutusu)
+        "auto_every": 0,          # 0 = sürekli | N = her N dakikada bir görünür
+        "auto_for": 30,           # "her N dakikada bir" seçiliyken kaç saniye görünür
         "messages": [],            # [{id, text, enabled, color, start, end}]
     },
     "emergency": {

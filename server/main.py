@@ -31,7 +31,7 @@ from .config import (CFG, DATA, LOG_DIR, LOGO_DIR, MEDIA_DIR, MUSIC_DIR, STATE_P
 from .net import MDNS, get_ips
 from .state import Store
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 log = logging.getLogger("kiosksign")
 
 
@@ -512,6 +512,10 @@ class Ticker(BaseModel):
     label_color: str = "#ffffff"
     clock_enabled: bool = False
     clock_seconds: bool = False
+    auto_time: bool = False
+    auto_weather: bool = False
+    auto_every: int = Field(0, ge=0, le=240)
+    auto_for: int = Field(30, ge=5, le=600)
     messages: List[TickerMessage] = []
     stack: str = "away"                  # yalnız 2. yazı: away = 1. yazının dışında | edge = kenarda
 
@@ -543,6 +547,8 @@ async def put_ticker(body: Ticker):
     store.update(lambda s: s.__setitem__("ticker", data))
     log.info("Kayan yazı 1 güncellendi (%s, %d mesaj)", "aktif" if data["enabled"] else "pasif", len(data["messages"]))
     await hub.push_state()
+    if data.get("auto_weather"):
+        threading.Thread(target=_info_now, daemon=True).start()
     return {"ok": True}
 
 
@@ -552,6 +558,8 @@ async def put_ticker2(body: Ticker):
     store.update(lambda s: s.__setitem__("ticker2", data))
     log.info("Kayan yazı 2 güncellendi (%s, %d mesaj)", "aktif" if data["enabled"] else "pasif", len(data["messages"]))
     await hub.push_state()
+    if data.get("auto_weather"):
+        threading.Thread(target=_info_now, daemon=True).start()
     return {"ok": True}
 
 

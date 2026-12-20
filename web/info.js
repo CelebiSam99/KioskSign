@@ -113,5 +113,5 @@
   }
   function stop(box) { if (box._t) { clearInterval(box._t); box._t = null; } }
 
-  window.InfoBox = { render };
+  window.InfoBox = { render, wmo };
 })();

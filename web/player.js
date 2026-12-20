@@ -518,8 +518,13 @@
   const escHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
   // Basit biçimlendirme: **kalın**  ve  [#ff0000]renkli metin[/]
+  // {saat} {tarih} yer tutucuları: saniyede bir güncellenir (bkz. tickTickerClock)
+  const timeStr = () => new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  const dateStr = () => new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
   function markup(text, color) {
     let h = escHtml(text)
+      .replace(/\{saat\}/gi, () => `<span class="lv-time">${timeStr()}</span>`)
+      .replace(/\{tarih\}/gi, () => `<span class="lv-date">${dateStr()}</span>`)
       .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
       .replace(/\[(#[0-9a-fA-F]{3,8})\](.+?)\[\/\]/g, '<span style="color:$1">$2</span>');
     if (color && COLOR_RE.test(color)) h = `<span style="color:${color}">${h}</span>`;
@@ -533,6 +538,24 @@
     rounded: '"Segoe UI Rounded", "Arial Rounded MT Bold", Nunito, "Varela Round", "Comfortaa", sans-serif',
     display: 'Impact, "Anton", "Bebas Neue", "Arial Black", "DejaVu Sans", sans-serif',
   };
+  // Otomatik mesajlar: saat + hava durumu (isteğe bağlı olarak her N dakikada bir, N sn görünür)
+  function autoMsgs(T, now) {
+    if (!(T.auto_time || T.auto_weather)) return [];
+    const every = (Number(T.auto_every) || 0) * 60000;
+    if (every > 0 && (now % every) >= Math.max(5, Number(T.auto_for) || 30) * 1000) return [];
+    const out = [];
+    if (T.auto_time) out.push({ id: 'auto-time', text: 'Saat {saat} · {tarih}' });
+    const w = state && state.info_data && state.info_data.weather;
+    if (T.auto_weather && w && w.temp != null && window.InfoBox) {
+      const city = (state.info && state.info.city && state.info.city.name) || '';
+      const [d0] = window.InfoBox.wmo(w.code);
+      let txt = `${city} ${Math.round(w.temp)}°C, ${d0}`;
+      const tm = w.days && w.days[1];
+      if (tm) txt += ` · Yarın ${Math.round(tm.tmax)}°/${Math.round(tm.tmin)}° ${window.InfoBox.wmo(tm.code)[0]}`;
+      out.push({ id: 'auto-weather', text: txt });
+    }
+    return out;
+  }
   function inWindow(m, now) {
     if (m.start) { const t = new Date(m.start).getTime(); if (isFinite(t) && now < t) return false; }
     if (m.end) { const t = new Date(m.end).getTime(); if (isFinite(t) && now > t) return false; }
@@ -604,7 +627,7 @@
     const { box, track, view, label, clock } = I;
     const tk = I.st;
     const now = Date.now();
-    const msgs = (T.messages || []).filter((m) => m.enabled !== false && (m.text || '').trim() && inWindow(m, now));
+    const msgs = autoMsgs(T, now).concat((T.messages || []).filter((m) => m.enabled !== false && (m.text || '').trim() && inWindow(m, now)));
     if (!T.enabled || !msgs.length) {
       box.style.display = 'none'; stopTicker(I); tk.key = ''; return;
     }
@@ -700,6 +723,9 @@
     });
   }
   function tickTickerClock() {
+    const ts = timeStr(), ds = dateStr();
+    document.querySelectorAll('.lv-time').forEach((e) => { if (e.textContent !== ts) e.textContent = ts; });
+    document.querySelectorAll('.lv-date').forEach((e) => { if (e.textContent !== ds) e.textContent = ds; });
     TK.forEach((I) => {
       const T = cfgOf(I);
       if (!T || !T.clock_enabled) return;
@@ -709,7 +735,7 @@
     });
   }
   setInterval(tickTickerClock, 1000);
-  setInterval(() => { if (state) applyTicker(false); }, 30000);   // zamanlanmış mesajlar
+  setInterval(() => { if (state) applyTicker(false); }, 10000);   // zamanlanmış ve "her N dakikada bir" mesajları
   window.addEventListener('resize', () => { if (state) applyDisplay(); });
 
   function applyEmergency() {
