@@ -31,7 +31,7 @@ from .config import (CFG, DATA, LOG_DIR, LOGO_DIR, MEDIA_DIR, MUSIC_DIR, STATE_P
 from .net import MDNS, get_ips
 from .state import Store
 
-VERSION = "1.6.0"
+VERSION = "1.6.1"
 log = logging.getLogger("kiosksign")
 
 
@@ -516,6 +516,7 @@ class Ticker(BaseModel):
     auto_weather: bool = False
     auto_every: int = Field(0, ge=0, le=240)
     auto_for: int = Field(30, ge=5, le=600)
+    clock_where: str = "fixed"
     popup_enabled: bool = False
     popup_content: str = "both"
     popup_side: str = "right"
@@ -530,7 +531,7 @@ TICKER_ENUMS = {
     "static_effect": ("fade", "slide", "none"), "align": ("center", "left", "right"),
     "font_family": ("sans", "serif", "mono", "condensed", "rounded", "display"),
     "band_style": ("full", "box", "none"), "stack": ("away", "edge"),
-    "popup_content": ("both", "time", "weather"), "popup_side": ("right", "left"),
+    "clock_where": ("fixed", "popup"), "popup_content": ("both", "time", "weather"), "popup_side": ("right", "left"),
 }
 
 

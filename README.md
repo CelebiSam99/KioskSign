@@ -386,3 +386,5 @@ Panelde **Yemek Listesi** sekmesi: her güne satır satır yemek yazın, sağdak
 - Hava verisi Bilgi Kutusu sekmesindeki şehirden gelir.
 
 ![Açılır kutu](docs/screenshots/8-acilir-kutu.png)
+
+- **Saat nerede görünsün (1.6.1):** "Sağda saat göster" açıkken "Saat nerede görünsün?" seçilir: *Sağda sabit* (her zaman) ya da *Yalnız açılır kutuda* (sabit saat gizlenir, saat ve tarih belli aralıklarla açılır kutuda görünür).

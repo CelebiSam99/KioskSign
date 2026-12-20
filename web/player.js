@@ -586,12 +586,14 @@
 
   // Etiket/saat alanının yanında açılan küçük kutu: her N dakikada bir, N sn boyunca saat ve/veya hava durumu
   function popKind(T, now) {
-    if (!T.enabled || !T.popup_enabled) return null;
+    const clockPop = !!(T.clock_enabled && T.clock_where === 'popup');   // sabit saat yerine açılır kutuda
+    if (!T.enabled || !(T.popup_enabled || clockPop)) return null;
     const every = Math.max(1, Number(T.popup_every) || 5) * 60000, dur = Math.max(3, Number(T.popup_for) || 10) * 1000;
     const ph = now % every;
     if (ph >= dur) return null;
     const haveW = !!(state && state.info_data && state.info_data.weather && state.info_data.weather.temp != null);
-    let kinds = T.popup_content === 'time' ? ['time'] : T.popup_content === 'weather' ? ['weather'] : ['time', 'weather'];
+    const content = !T.popup_enabled ? 'time' : (clockPop && T.popup_content === 'weather' ? 'both' : T.popup_content);
+    let kinds = content === 'time' ? ['time'] : content === 'weather' ? ['weather'] : ['time', 'weather'];
     kinds = kinds.filter((k) => k !== 'weather' || haveW);
     if (!kinds.length) return null;
     return kinds[Math.min(kinds.length - 1, Math.floor(ph / (dur / kinds.length)))];
@@ -721,7 +723,7 @@
     const showLabel = T.label_enabled && (T.label_text || '').trim();
     label.style.display = showLabel ? 'flex' : 'none';
     label.textContent = showLabel ? T.label_text : '';
-    clock.style.display = T.clock_enabled ? 'flex' : 'none';
+    clock.style.display = (T.clock_enabled && T.clock_where !== 'popup') ? 'flex' : 'none';
     [label, clock].forEach((el) => { el.style.background = T.label_bg || '#d10000'; el.style.color = T.label_color || '#fff'; });
     tickTickerClock();
 
