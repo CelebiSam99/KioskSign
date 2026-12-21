@@ -31,7 +31,7 @@ from .config import (CFG, DATA, LOG_DIR, LOGO_DIR, MEDIA_DIR, MUSIC_DIR, STATE_P
 from .net import MDNS, get_ips
 from .state import Store
 
-VERSION = "1.6.1"
+VERSION = "1.7.0"
 log = logging.getLogger("kiosksign")
 
 
@@ -171,7 +171,7 @@ async def lifespan(app):
     ensure_menu_media()
     snap = store.snapshot()
     for mid, m in snap["media"].items():
-        if m["kind"] == "menu":
+        if m["kind"] in ("menu", "info"):
             continue
         if not (MEDIA_DIR / m["filename"]).exists():
             store.update(lambda s, mid=mid: s["media"][mid].update(status="error", error="Dosya diskte yok"))
@@ -356,8 +356,8 @@ async def delete_media(mid: str):
     m = store.get_media(mid)
     if not m:
         raise HTTPException(404, "Medya bulunamadı")
-    if m["kind"] == "menu":
-        raise HTTPException(400, "Yemek listesi öğesi silinemez; çalma listesinden çıkarabilirsiniz")
+    if m["kind"] in ("menu", "info"):
+        raise HTTPException(400, "Bu özel öğe silinemez; çalma listesinden çıkarabilirsiniz")
 
     def fn(s):
         s["media"].pop(mid, None)
@@ -743,6 +743,12 @@ def ensure_menu_media():
                 "size": 0, "created": time.time(), "status": "ready", "duration": None,
                 "width": None, "height": None, "thumb": None, "error": None, "warning": None, "progress": None,
             }
+        if "info" not in s["media"]:
+            s["media"]["info"] = {
+                "id": "info", "kind": "info", "original_name": "Bilgi Ekranı (hava, kur, namaz)", "filename": "",
+                "size": 0, "created": time.time(), "status": "ready", "duration": None,
+                "width": None, "height": None, "thumb": None, "error": None, "warning": None, "progress": None,
+            }
     store.update(fn)
 
 
@@ -936,6 +942,7 @@ class InfoSettings(BaseModel):
     opacity: Optional[float] = Field(None, ge=0.3, le=1)
     rotate_seconds: Optional[float] = Field(None, ge=3, le=120)
     refresh_minutes: Optional[int] = Field(None, ge=5, le=240)
+    slide_seconds: Optional[float] = Field(None, ge=3, le=600)
     city: Optional[InfoCity] = None
     cards: Optional[InfoCards] = None
     currencies: Optional[list[str]] = None

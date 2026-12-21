@@ -13,7 +13,7 @@
 
   const layers = [0, 1].map((i) => {
     const el = document.getElementById('L' + i);
-    return { el, video: el.querySelector('video'), img: el.querySelector('img'), menu: el.querySelector('.mnhost'), item: null, key: '', failed: false };
+    return { el, video: el.querySelector('video'), img: el.querySelector('img'), menu: el.querySelector('.mnhost'), info: el.querySelector('.ifhost'), item: null, key: '', failed: false };
   });
 
   let state = null;
@@ -66,7 +66,8 @@
   }
 
   function imageMs(it) {
-    const menuSec = it.media.kind === 'menu' ? Number(state.menu && state.menu.slide_seconds) : 0;
+    const menuSec = it.media.kind === 'menu' ? Number(state.menu && state.menu.slide_seconds)
+      : it.media.kind === 'info' ? Number(state.info && state.info.slide_seconds) : 0;
     const d = Number(it.duration) || menuSec || Number(state.player.default_image_duration) || 10;
     return Math.max(1, d) * 1000;
   }
@@ -89,7 +90,15 @@
     layer.failed = false;
     const m = item.media, v = layer.video, img = layer.img;
     layer.menu.style.display = m.kind === 'menu' ? 'block' : 'none';
-    if (m.kind === 'menu') {                         // yemek listesi: HTML ile çizilir, dosya yok
+    layer.info.style.display = m.kind === 'info' ? 'flex' : 'none';
+    if (m.kind === 'info') {                         // tam ekran bilgi slaytı
+      resetVideo(v);
+      v.style.display = 'none';
+      img.style.display = 'none';
+      img.removeAttribute('src');
+      layer.info._sig = null;
+      if (window.InfoBox) window.InfoBox.renderFull(layer.info, state);
+    } else if (m.kind === 'menu') {                         // yemek listesi: HTML ile çizilir, dosya yok
       resetVideo(v);
       v.style.display = 'none';
       img.style.display = 'none';
@@ -179,6 +188,7 @@
       fadeUntil = Date.now() + FADE_MS + 60;
       layer.el.classList.add('active');
       prev.el.classList.remove('active');
+      renderInfo();
       setTimeout(() => {
         if (my !== token) return;
         try { prev.video.pause(); } catch (e) { /* yok say */ }
@@ -192,10 +202,11 @@
       v.addEventListener('playing', show, { once: true });
       setTimeout(show, 1500);                 // 'playing' gelmezse yine de göster
       if (!paused && !emergencyOn) safePlay(v); else show();
-    } else if (item.media.kind === 'menu') {
+    } else if (item.media.kind === 'menu' || item.media.kind === 'info') {
       requestAnimationFrame(() => {
         if (my !== token) return;
-        window.ScreenMenu.render(layer.menu, state.menu || {});
+        if (item.media.kind === 'menu') window.ScreenMenu.render(layer.menu, state.menu || {});
+        else if (window.InfoBox) window.InfoBox.renderFull(layer.info, state);
         show(); startImageTimer(imageMs(item));
       });
     } else {
@@ -391,14 +402,22 @@
 
   function renderInfo() {
     const box = document.getElementById('infobox');
-    if (box && window.InfoBox && state) window.InfoBox.render(box, state, SCREEN);
+    if (!box || !window.InfoBox || !state) return;
+    // Tam ekran bilgi slaytı ekrandayken köşe kutusu gösterilmez (aynı bilgi zaten tam ekran)
+    const fullShown = layers.some((l) => l.el.classList.contains('active') && l.item && l.item.media.kind === 'info');
+    if (fullShown) { window.InfoBox.render(box, { info: { enabled: false } }, SCREEN); return; }
+    window.InfoBox.render(box, state, SCREEN);
   }
   window.addEventListener('resize', () => { const b = document.getElementById('infobox'); if (b) b._sig = null; renderInfo(); });
 
   // Yemek listesi değişince / gün değişince açık katmanlardaki menüyü yeniden çiz
   function refreshMenus() {
     if (!state || !window.ScreenMenu) return;
-    layers.forEach((l) => { if (l.item && l.item.media.kind === 'menu') window.ScreenMenu.render(l.menu, state.menu || {}); });
+    layers.forEach((l) => {
+      if (!l.item) return;
+      if (l.item.media.kind === 'menu') window.ScreenMenu.render(l.menu, state.menu || {});
+      else if (l.item.media.kind === 'info' && window.InfoBox) window.InfoBox.renderFull(l.info, state);
+    });
   }
   setInterval(refreshMenus, 60000);
 

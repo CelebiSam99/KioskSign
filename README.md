@@ -14,6 +14,7 @@ Samed ÇELEBİ tarafından yapılmıştır.
 - **Sunum → video:** PowerPoint (PPTX/PPT/PPSX/ODP) veya PDF dosyasını yükleyin, MP4'e dönüşsün. PowerPoint'teki slayt süreleri kullanılabilir. Geçiş efekti, 720p/1080p, ilerleme çubuğu.
 - **Arka plan müziği:** Sakin, sözsüz hazır parçalar (programla gelir) ve kendi müziğinizi yükleme. Ses seviyesi ayarı, açılış-kapanışta yumuşak geçiş.
 - **Medya oynatma listesi:** Video ve görsel, sürükle-bırak sıralama, kesintisiz geçiş (çift tampon). MKV/AVI gibi biçimler arka planda ffmpeg ile dönüştürülür.
+- **Tam ekran bilgi slaytı:** Hava, döviz, altın, kripto ve namaz vakitleri, yemek listesi gibi tüm ekranı kaplayan bir slayt olarak çalma listesine eklenebilir.
 - **İki kayan yazı:** Üst üste dizilebilir. Otomatik saat ve hava durumu mesajı eklenebilir, sürekli ya da "her N dakikada bir N saniye" görünecek şekilde. Mesajlara `{saat}` ve `{tarih}` yazılırsa canlı güncellenir. Her biri için yazı tipi, renk, hız, bant stili, etiket, saat ve zamanlanmış mesaj ayarı. Kaydetmeden önce canlı önizleme.
 - **Bilgi kutusu:** Ekranın köşesinde dönen küçük kutu: hava durumu (3 günlük tahmin), döviz kurları, altın (gram/çeyrek), kripto (Bitcoin, Ethereum) ve namaz vakitleri. Şehir panelden aranıp seçilir. Köşe, boyut, opaklık, tema ve kart süresi ayarlanır. Veriler ücretsiz ve anahtarsız servislerden çekilir ([public-apis](https://github.com/public-apis/public-apis) listesinden): [Open-Meteo](https://open-meteo.com), [Currency-api](https://github.com/fawazahmed0/exchange-api), [Frankfurter](https://frankfurter.dev), [CoinGecko](https://www.coingecko.com), [Aladhan](https://aladhan.com). Yayın bilgisayarının internete çıkması yeterlidir.
 - **Acil duyuru:** Tek tuşla tüm ekranı kaplayan uyarı.
@@ -388,3 +389,9 @@ Panelde **Yemek Listesi** sekmesi: her güne satır satır yemek yazın, sağdak
 ![Açılır kutu](docs/screenshots/8-acilir-kutu.png)
 
 - **Saat nerede görünsün (1.6.1):** "Sağda saat göster" açıkken "Saat nerede görünsün?" seçilir: *Sağda sabit* (her zaman) ya da *Yalnız açılır kutuda* (sabit saat gizlenir, saat ve tarih belli aralıklarla açılır kutuda görünür).
+
+### 10.8 Sürüm 1.7 notları: tam ekran bilgi slaytı
+- **Bilgi Kutusu → Tam Ekran Yayın:** "Çalma listesine ekle" ile "Bilgi Ekranı" kütüphaneye ve listeye girer; diğer içeriklerle sırayla tam ekran gösterilir. Süre ayrı ayarlanır (varsayılan 20 sn), liste satırından da değiştirilebilir.
+- Açık olan kartların hepsi tek ekranda ızgara düzeninde görünür (1–5 kart, yazı boyutu otomatik uyar). Tam ekran slayt ekrandayken köşe kutusu gizlenir. Köşe kutusu kapalı olsa da slayt için veri çekilir.
+
+![Tam ekran bilgi slaytı](docs/screenshots/9-bilgi-tam-ekran.png)

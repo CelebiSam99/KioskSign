@@ -113,5 +113,32 @@
   }
   function stop(box) { if (box._t) { clearInterval(box._t); box._t = null; } }
 
-  window.InfoBox = { render, wmo, icon };
+  // Tam ekran bilgi slaytı: açık kartların hepsi aynı anda, ızgara düzeninde
+  function renderFull(host, state) {
+    const cfg = state && state.info, data = state && state.info_data;
+    if (!cfg || !data) { host.innerHTML = ''; return; }
+    const cards = [];
+    ['weather', 'fx', 'gold', 'crypto', 'prayer'].forEach((k) => {
+      if (!cfg.cards[k]) return;
+      const h = BUILD[k](data, cfg);
+      if (h) cards.push(`<section class="ib-card" data-k="${k}">${h}</section>`);
+    });
+    const u = Math.min(host.clientWidth || 1920, (host.clientHeight || 1080) * 1.7778) / 100;
+    const n = cards.length;
+    if (n === 5) cards[4] = cards[4].replace('<section ', '<section style="grid-column: span 2" ');   // 3 sütunda son kart boşluğu doldurur
+    const cols = n <= 3 ? Math.max(1, n) : (n === 4 ? 2 : 3);
+    const k = n <= 1 ? 2.1 : n === 2 ? 1.8 : n === 3 ? 1.5 : n === 4 ? 1.15 : 0.95;
+    const sig = JSON.stringify([cards, cfg.theme, cols, Math.round(u)]);
+    if (host._sig === sig) return;
+    host._sig = sig;
+    host.className = 'ifhost ifull ' + (cfg.theme === 'light' ? 'light' : 'dark');
+    host.style.setProperty('--iu', (u * k) + 'px');
+    host.style.setProperty('--hu', u + 'px');
+    host.style.setProperty('--cols', cols);
+    const date = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' });
+    host.innerHTML = `<div class="if-head"><div><b>${esc(cfg.city.name)}</b><span class="lv-date-full">${esc(date)}</span></div><div class="if-time lv-time">${new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</div></div>
+      <div class="if-grid">${cards.join('') || '<div class="if-empty">Gösterilecek veri yok. Bilgi Kutusu sekmesinden kartları açın ve internet bağlantısını kontrol edin.</div>'}</div>`;
+  }
+
+  window.InfoBox = { render, renderFull, wmo, icon };
 })();

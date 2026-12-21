@@ -142,9 +142,11 @@
     renderPlaylist(); renderLibrary(); renderLogo(); renderTicker(); renderEmergency(); renderVolume(); renderSettings(); renderDisplay(); renderSchedules(); renderMenuTab(); renderSlides(); renderInfoTab(); renderStatus();
   }
 
-  const kindIcon = (k) => (k === 'video' ? '🎬' : k === 'menu' ? '📋' : '🖼');
-  const kindName = (k) => (k === 'video' ? 'Video' : k === 'menu' ? 'Yemek listesi' : 'Görsel');
-  const timedSecs = (m, p) => (m.kind === 'menu' ? (p.duration || S.menu.slide_seconds) : (p.duration || S.player.default_image_duration));
+  const kindIcon = (k) => (k === 'video' ? '🎬' : k === 'menu' ? '📋' : k === 'info' ? '🌤' : '🖼');
+  const kindName = (k) => (k === 'video' ? 'Video' : k === 'menu' ? 'Yemek listesi' : k === 'info' ? 'Bilgi ekranı' : 'Görsel');
+  const slideSecs = (k) => (k === 'menu' ? S.menu.slide_seconds : k === 'info' ? S.info.slide_seconds : S.player.default_image_duration);
+  const isSpecial = (k) => k === 'menu' || k === 'info';
+  const timedSecs = (m, p) => (p.duration || slideSecs(m.kind));
 
 
   // ------------------------------------------------------------ bilgi kutusu
@@ -162,6 +164,10 @@
     $('#ib-size-v').textContent = `(%${Math.round($('#ib-size').value * 100)})`;
     $('#ib-op-v').textContent = `(%${Math.round($('#ib-op').value * 100)})`;
     $('#ib-city').textContent = I.city.name;
+    if (!isEditing($('#tab-bilgi'))) $('#ib-slide').value = I.slide_seconds;
+    const inList = S.playlist.some((p) => p.media_id === 'info');
+    $('#ib-pl-add').style.display = inList ? 'none' : ''; $('#ib-pl-rm').style.display = inList ? '' : 'none';
+    $('#ib-pl-note').textContent = inList ? 'Çalma listesinde: sırası geldiğinde tam ekran yayınlanır.' : 'Çalma listesinde değil.';
     $$('#ib-cards input').forEach((c) => { c.checked = !!I.cards[c.dataset.card]; });
     const cur = $('#ib-cur');
     if (!cur.children.length) cur.innerHTML = IB_CUR.map((c) => `<label><input type="checkbox" value="${c}"> ${c}</label>`).join('');
@@ -176,6 +182,16 @@
     });
     $('#ib-status').innerHTML = rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
   }
+  $('#ib-slide').onchange = (e) => saveInfo({ slide_seconds: Math.min(600, Math.max(3, +e.target.value || 20)) }, 'Kaydedildi');
+  $('#ib-pl-add').onclick = () => { savePlaylist([...S.playlist, { uid: rid(), media_id: 'info', duration: null }]); toast('Bilgi ekranı çalma listesine eklendi'); };
+  $('#ib-pl-rm').onclick = () => { savePlaylist(S.playlist.filter((p) => p.media_id !== 'info')); toast('Bilgi ekranı çalma listesinden çıkarıldı'); };
+  $('#ib-now').onclick = () => {
+    let item = S.playlist.find((p) => p.media_id === 'info');
+    const go = (uid) => run(api('POST', '/api/control', { cmd: 'goto', uid }), 'Ekranda gösteriliyor');
+    if (item) { go(item.uid); return; }
+    item = { uid: rid(), media_id: 'info', duration: null };
+    savePlaylist([...S.playlist, item]); setTimeout(() => go(item.uid), 600);
+  };
   $('#ib-en').onchange = (e) => saveInfo({ enabled: e.target.checked }, 'Kaydedildi');
   $$('#ib-pos button').forEach((b) => { b.onclick = () => saveInfo({ position: b.dataset.pos }); });
   $('#ib-size').oninput = (e) => { $('#ib-size-v').textContent = `(%${Math.round(e.target.value * 100)})`; };
@@ -288,7 +304,7 @@
       total += d;
       const meta = m.kind === 'video'
         ? `🎬 Video · ${fmtDur(m.duration)}`
-        : `${kindIcon(m.kind)} ${kindName(m.kind)} · <input type="number" class="dur" min="1" max="86400" value="${p.duration ?? ''}" placeholder="${m.kind === 'menu' ? S.menu.slide_seconds : S.player.default_image_duration}" title="Ekranda kalma süresi (sn); boş = varsayılan"> sn`;
+        : `${kindIcon(m.kind)} ${kindName(m.kind)} · <input type="number" class="dur" min="1" max="86400" value="${p.duration ?? ''}" placeholder="${slideSecs(m.kind)}" title="Ekranda kalma süresi (sn); boş = varsayılan"> sn`;
       return `<li draggable="true" data-uid="${esc(p.uid)}" class="${p.uid === curUid ? 'current' : ''}">
         <span class="handle" title="Sürükleyerek taşı">⋮⋮</span><span class="idx">${i + 1}</span>${thumbHtml(m)}
         <div class="grow"><div class="name" title="${esc(m.original_name)}">${esc(m.original_name)}</div>
@@ -368,7 +384,7 @@
     S.playlist.forEach((p) => { counts[p.media_id] = (counts[p.media_id] || 0) + 1; });
     const list = all.filter((m) => !q || m.original_name.toLocaleLowerCase('tr').includes(q));
     ul.innerHTML = list.map((m) => {
-      const meta = [m.kind === 'video' ? '🎬 ' + fmtDur(m.duration) : kindIcon(m.kind) + ' ' + kindName(m.kind), ...(m.kind === 'menu' ? [] : [fmtSize(m.size)])];
+      const meta = [m.kind === 'video' ? '🎬 ' + fmtDur(m.duration) : kindIcon(m.kind) + ' ' + kindName(m.kind), ...(isSpecial(m.kind) ? [] : [fmtSize(m.size)])];
       if (m.width) meta.push(`${m.width}×${m.height}`);
       const ready = m.status === 'ready';
       return `<li data-id="${esc(m.id)}">${thumbHtml(m)}
@@ -379,7 +395,7 @@
         <div class="acts">
           <button class="btn xs primary" data-act="add" ${ready ? '' : 'disabled'}>+ Listeye</button>
           <button class="btn xs" data-act="preview" title="Önizle" ${ready ? '' : 'disabled'}>👁</button>
-          ${m.kind === 'menu' ? '' : '<button class="btn xs danger-o" data-act="delete" title="Kalıcı olarak sil">🗑</button>'}
+          ${isSpecial(m.kind) ? '' : '<button class="btn xs danger-o" data-act="delete" title="Kalıcı olarak sil">🗑</button>'}
         </div></li>`;
     }).join('') || `<li class="empty">${all.length ? 'Aramaya uyan dosya yok.' : 'Henüz dosya yüklenmedi.'}</li>`;
     const total = all.reduce((a, m) => a + (m.size || 0), 0);
@@ -393,7 +409,7 @@
       savePlaylist([...S.playlist, { uid: rid(), media_id: m.id, duration: null }]);
       toast('Listeye eklendi: ' + m.original_name);
     } else if (b.dataset.act === 'preview') {
-      if (m.kind === 'menu') showTab('yemek'); else openPreview(m);
+      if (m.kind === 'menu') showTab('yemek'); else if (m.kind === 'info') showTab('bilgi'); else openPreview(m);
     } else if (b.dataset.act === 'delete') {
       const n = S.playlist.filter((p) => p.media_id === m.id).length;
       if (!confirm(`"${m.original_name}" kalıcı olarak silinsin mi?${n ? `\n\nÇalma listesinden de çıkarılacak (${n} kez).` : ''}`)) return;
@@ -981,7 +997,7 @@
       const m = S.media[it.media_id];
       if (!m) return '';
       return `<li data-i="${i}">${thumbHtml(m)}<div class="grow"><div class="name">${esc(m.original_name)}</div>
-        <div class="small muted">${m.kind === 'video' ? '🎬 ' + fmtDur(m.duration) : `${kindIcon(m.kind)} <input type="number" class="dur" min="1" value="${it.duration ?? ''}" placeholder="${m.kind === 'menu' ? S.menu.slide_seconds : S.player.default_image_duration}"> sn`}</div></div>
+        <div class="small muted">${m.kind === 'video' ? '🎬 ' + fmtDur(m.duration) : `${kindIcon(m.kind)} <input type="number" class="dur" min="1" value="${it.duration ?? ''}" placeholder="${slideSecs(m.kind)}"> sn`}</div></div>
         <div class="acts"><button class="btn xs" data-a="up" ${i === 0 ? 'disabled' : ''}>▲</button><button class="btn xs" data-a="down" ${i === ed.items.length - 1 ? 'disabled' : ''}>▼</button>
         <button class="btn xs danger-o" data-a="rm">✕</button></div></li>`;
     }).join('') || '<li class="empty">Henüz içerik eklenmedi.</li>';

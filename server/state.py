@@ -99,6 +99,7 @@ DEFAULT_STATE = {
         "opacity": 0.92,
         "rotate_seconds": 8,        # kartlar arasında dönme süresi
         "refresh_minutes": 15,
+        "slide_seconds": 20,        # tam ekran bilgi slaytı çalma listesinde ne kadar kalsın
         "city": {"name": "İstanbul", "lat": 41.0138, "lon": 28.9497, "tz": "Europe/Istanbul"},
         "cards": {"weather": True, "fx": True, "gold": True, "crypto": False, "prayer": False},
         "currencies": ["USD", "EUR", "GBP"],

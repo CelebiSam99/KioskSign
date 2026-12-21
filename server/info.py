@@ -146,12 +146,14 @@ def refresh(store, push, force=False):
         T = snap.get(k, {})
         return bool(T.get("enabled") and (T.get("auto_weather") or (T.get("popup_enabled") and T.get("popup_content") in ("both", "weather"))))
     tick_weather = _wants("ticker") or _wants("ticker2")
-    if not cfg.get("enabled") and not tick_weather and not force:
+    in_list = any(i.get("media_id") == "info" for i in snap.get("playlist", [])) or any(
+        i.get("media_id") == "info" for sc in snap.get("schedules", []) for i in sc.get("items", []))
+    if not cfg.get("enabled") and not tick_weather and not in_list and not force:
         return
     cards, city = dict(cfg["cards"]), cfg["city"]
     if tick_weather:
         cards["weather"] = True
-    if not cfg.get("enabled"):
+    if not cfg.get("enabled") and not in_list:
         cards = {k: (v if k == "weather" and tick_weather else (v if force else False)) for k, v in cards.items()}
     codes = [c for c in cfg.get("currencies", []) if isinstance(c, str)]
     every = max(5, int(cfg.get("refresh_minutes", 15))) * 60

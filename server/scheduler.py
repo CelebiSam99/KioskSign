@@ -40,12 +40,14 @@ def occurrence(sch, now: dt.datetime):
     return dt.datetime.combine(d, dt.time(hh, mm))
 
 
-def item_seconds(item, media, default_img, menu_sec=None):
+def item_seconds(item, media, default_img, menu_sec=None, info_sec=None):
     m = media.get(item["media_id"])
     if not m:
         return 0
     if m["kind"] == "menu":
         return float(item.get("duration") or menu_sec or default_img or 10)
+    if m["kind"] == "info":
+        return float(item.get("duration") or info_sec or default_img or 10)
     if m["kind"] == "image":
         return float(item.get("duration") or default_img or 10)
     return float(m.get("duration") or UNKNOWN_SEC)
@@ -59,7 +61,8 @@ def build_run(sch, state, now: dt.datetime, occ_key: str):
         return None
     default_img = state["player"].get("default_image_duration", 10)
     menu_sec = (state.get("menu") or {}).get("slide_seconds")
-    one_round = sum(item_seconds(i, media, default_img, menu_sec) for i in items)
+    info_sec = (state.get("info") or {}).get("slide_seconds")
+    one_round = sum(item_seconds(i, media, default_img, menu_sec, info_sec) for i in items)
     run = {
         "key": f'{sch["id"]}-{occ_key}', "schedule_id": sch["id"], "name": sch.get("name") or "Takvimli yayın",
         "items": items, "play": sch.get("play", "count"), "count": max(1, int(sch.get("count") or 1)),
