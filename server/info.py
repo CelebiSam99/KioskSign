@@ -49,7 +49,7 @@ def geocode(q, count=6):
     return out
 
 
-def parse_weather(j):
+def parse_weather(j, keep=4):
     cur = j.get("current") or {}
     d = j.get("daily") or {}
     days = []
@@ -59,15 +59,15 @@ def parse_weather(j):
                      "tmin": (d.get("temperature_2m_min") or [None])[i]})
     return {"temp": cur.get("temperature_2m"), "feels": cur.get("apparent_temperature"),
             "code": cur.get("weather_code"), "wind": cur.get("wind_speed_10m"),
-            "humidity": cur.get("relative_humidity_2m"), "days": days[:4], "tz": j.get("timezone")}
+            "humidity": cur.get("relative_humidity_2m"), "days": days[:keep], "tz": j.get("timezone")}
 
 
-def fetch_weather(city):
+def fetch_weather(city, ahead=3):
     url = "https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode({
-        "latitude": city["lat"], "longitude": city["lon"], "timezone": "auto", "forecast_days": 4,
+        "latitude": city["lat"], "longitude": city["lon"], "timezone": "auto", "forecast_days": ahead + 1,
         "current": "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m",
         "daily": "weather_code,temperature_2m_max,temperature_2m_min"})
-    return parse_weather(_get(url))
+    return parse_weather(_get(url), ahead + 1)
 
 
 # ------------------------------------------------------------------ döviz / altın / kripto
@@ -163,14 +163,14 @@ def refresh(store, push, force=False):
     def due(key, period):
         return force or now - stamps.get(key, 0) >= period
 
-    key_city = f"{city['lat']:.3f},{city['lon']:.3f}"
+    key_city = f"{city['lat']:.3f},{city['lon']:.3f},{cfg.get('forecast_days') or 3}"
     if stamps.get("city") != key_city:
         force = True
         newst["city"] = key_city
 
     if cards.get("weather") and due("weather", every):
         try:
-            res["weather"] = fetch_weather(city); newst["weather"] = now
+            res["weather"] = fetch_weather(city, int(cfg.get("forecast_days") or 3)); newst["weather"] = now
         except Exception as exc:
             errs["weather"] = f"{type(exc).__name__}: {exc}"
     money_needed = cards.get("fx") or cards.get("gold") or cards.get("crypto")

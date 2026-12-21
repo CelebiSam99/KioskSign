@@ -1,7 +1,7 @@
 ; KioskSign — Windows kurulum sihirbazı (Inno Setup 6)
 #define AppName "KioskSign"
 #ifndef AppVersion
-  #define AppVersion "1.7.0"
+  #define AppVersion "1.8.0"
 #endif
 
 [Setup]

@@ -46,6 +46,21 @@
       <div class="ib-sub">Hissedilen ${deg(w.feels)} · Nem %${Math.round(w.humidity ?? 0)} · ${Math.round(w.wind ?? 0)} km/sa</div>
       <div class="ib-days">${days}</div>`;
   }
+  // Tam ekranda çok günlük tahmin: solda anlık durum, sağda günler şeridi
+  function weatherWide(d, cfg) {
+    const w = d.weather; if (!w) return null;
+    const [desc, ic] = wmo(w.code);
+    const list = (w.days || []).slice(1, 1 + (cfg.forecast_days || 3));
+    const days = list.map((x) => {
+      const [dn, di] = wmo(x.code); const dd = new Date(x.date + 'T12:00:00');
+      return `<div class="ib-day"><span>${DAYS[dd.getDay()]} ${dd.getDate()}</span>${icon(di, 'ib-ic')}<b>${deg(x.tmax)}</b><i>${deg(x.tmin)}</i><em>${esc(dn)}</em></div>`;
+    }).join('');
+    return `<div class="ib-wide"><div class="ib-cur"><div class="ib-h">${esc(cfg.city.name)}</div>
+      <div class="ib-now">${icon(ic, 'ib-ic big')}<div class="ib-temp">${deg(w.temp)}</div></div>
+      <div class="ib-desc">${esc(desc)}</div>
+      <div class="ib-sub">Hissedilen ${deg(w.feels)} · Nem %${Math.round(w.humidity ?? 0)} · ${Math.round(w.wind ?? 0)} km/sa</div></div>
+      <div class="ib-days wide" style="grid-template-columns:repeat(${list.length || 1},1fr)">${days}</div></div>`;
+  }
   function cardFx(d) {
     const f = d.fx; if (!f || !Object.keys(f.rates || {}).length) return null;
     const rows = Object.entries(f.rates).map(([c, v]) => `<div class="ib-row"><span>${c}</span><b>${fmt(v)} ₺</b></div>`).join('');
@@ -117,18 +132,21 @@
   function renderFull(host, state) {
     const cfg = state && state.info, data = state && state.info_data;
     if (!cfg || !data) { host.innerHTML = ''; return; }
+    const wide = !!cfg.cards.weather && (cfg.forecast_days || 3) > 3 && !!data.weather;
     const cards = [];
     ['weather', 'fx', 'gold', 'crypto', 'prayer'].forEach((k) => {
       if (!cfg.cards[k]) return;
+      if (k === 'weather' && wide) return;
       const h = BUILD[k](data, cfg);
       if (h) cards.push(`<section class="ib-card" data-k="${k}">${h}</section>`);
     });
+    const wideHtml = wide ? `<section class="ib-card wide" data-k="weather">${weatherWide(data, cfg)}</section>` : '';
     const u = Math.min(host.clientWidth || 1920, (host.clientHeight || 1080) * 1.7778) / 100;
     const n = cards.length;
     if (n === 5) cards[4] = cards[4].replace('<section ', '<section style="grid-column: span 2" ');   // 3 sütunda son kart boşluğu doldurur
-    const cols = n <= 3 ? Math.max(1, n) : (n === 4 ? 2 : 3);
-    const k = n <= 1 ? 2.1 : n === 2 ? 1.8 : n === 3 ? 1.5 : n === 4 ? 1.15 : 0.95;
-    const sig = JSON.stringify([cards, cfg.theme, cols, Math.round(u)]);
+    const cols = wide ? Math.max(1, Math.min(n, 4)) : (n <= 3 ? Math.max(1, n) : (n === 4 ? 2 : 3));
+    const k = wide ? (n === 0 ? 1.7 : n <= 2 ? 1.5 : n === 3 ? 1.3 : 0.98) : (n <= 1 ? 2.1 : n === 2 ? 1.8 : n === 3 ? 1.5 : n === 4 ? 1.15 : 0.95);
+    const sig = JSON.stringify([cards, wideHtml, cfg.theme, cols, Math.round(u)]);
     if (host._sig === sig) return;
     host._sig = sig;
     host.className = 'ifhost ifull ' + (cfg.theme === 'light' ? 'light' : 'dark');
@@ -137,7 +155,7 @@
     host.style.setProperty('--cols', cols);
     const date = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' });
     host.innerHTML = `<div class="if-head"><div><b>${esc(cfg.city.name)}</b><span class="lv-date-full">${esc(date)}</span></div><div class="if-time lv-time">${new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</div></div>
-      <div class="if-grid">${cards.join('') || '<div class="if-empty">Gösterilecek veri yok. Bilgi Kutusu sekmesinden kartları açın ve internet bağlantısını kontrol edin.</div>'}</div>`;
+      <div class="if-grid${wide ? ' has-wide' : ''}">${wideHtml}${wide ? `<div class="if-rest">${cards.join('')}</div>` : (cards.join('') || '<div class="if-empty">Gösterilecek veri yok. Bilgi Kutusu sekmesinden kartları açın ve internet bağlantısını kontrol edin.</div>')}</div>`;
   }
 
   window.InfoBox = { render, renderFull, wmo, icon };

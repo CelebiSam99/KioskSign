@@ -31,7 +31,7 @@ from .config import (CFG, DATA, LOG_DIR, LOGO_DIR, MEDIA_DIR, MUSIC_DIR, STATE_P
 from .net import MDNS, get_ips
 from .state import Store
 
-VERSION = "1.7.0"
+VERSION = "1.8.0"
 log = logging.getLogger("kiosksign")
 
 
@@ -943,6 +943,7 @@ class InfoSettings(BaseModel):
     rotate_seconds: Optional[float] = Field(None, ge=3, le=120)
     refresh_minutes: Optional[int] = Field(None, ge=5, le=240)
     slide_seconds: Optional[float] = Field(None, ge=3, le=600)
+    forecast_days: Optional[int] = None
     city: Optional[InfoCity] = None
     cards: Optional[InfoCards] = None
     currencies: Optional[list[str]] = None
@@ -958,6 +959,8 @@ async def put_info(body: InfoSettings):
         raise HTTPException(400, "Geçersiz konum")
     if "theme" in data and data["theme"] not in ("dark", "light"):
         raise HTTPException(400, "Geçersiz tema")
+    if "forecast_days" in data and data["forecast_days"] not in (3, 5, 7, 10):
+        raise HTTPException(400, "Tahmin günü 3, 5, 7 veya 10 olmalı")
     if "currencies" in data:
         data["currencies"] = [c.upper() for c in data["currencies"] if c.upper() in INFO_CURRENCIES][:6]
     cards = data.pop("cards", None)

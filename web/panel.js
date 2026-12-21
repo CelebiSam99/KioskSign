@@ -164,7 +164,7 @@
     $('#ib-size-v').textContent = `(%${Math.round($('#ib-size').value * 100)})`;
     $('#ib-op-v').textContent = `(%${Math.round($('#ib-op').value * 100)})`;
     $('#ib-city').textContent = I.city.name;
-    if (!isEditing($('#tab-bilgi'))) $('#ib-slide').value = I.slide_seconds;
+    if (!isEditing($('#tab-bilgi'))) { $('#ib-slide').value = I.slide_seconds; $('#ib-fdays').value = String(I.forecast_days || 3); }
     const inList = S.playlist.some((p) => p.media_id === 'info');
     $('#ib-pl-add').style.display = inList ? 'none' : ''; $('#ib-pl-rm').style.display = inList ? '' : 'none';
     $('#ib-pl-note').textContent = inList ? 'Çalma listesinde: sırası geldiğinde tam ekran yayınlanır.' : 'Çalma listesinde değil.';
@@ -182,6 +182,7 @@
     });
     $('#ib-status').innerHTML = rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
   }
+  $('#ib-fdays').onchange = (e) => saveInfo({ forecast_days: +e.target.value }, 'Kaydedildi');
   $('#ib-slide').onchange = (e) => saveInfo({ slide_seconds: Math.min(600, Math.max(3, +e.target.value || 20)) }, 'Kaydedildi');
   $('#ib-pl-add').onclick = () => { savePlaylist([...S.playlist, { uid: rid(), media_id: 'info', duration: null }]); toast('Bilgi ekranı çalma listesine eklendi'); };
   $('#ib-pl-rm').onclick = () => { savePlaylist(S.playlist.filter((p) => p.media_id !== 'info')); toast('Bilgi ekranı çalma listesinden çıkarıldı'); };

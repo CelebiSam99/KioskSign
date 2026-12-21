@@ -395,3 +395,9 @@ Panelde **Yemek Listesi** sekmesi: her güne satır satır yemek yazın, sağdak
 - Açık olan kartların hepsi tek ekranda ızgara düzeninde görünür (1–5 kart, yazı boyutu otomatik uyar). Tam ekran slayt ekrandayken köşe kutusu gizlenir. Köşe kutusu kapalı olsa da slayt için veri çekilir.
 
 ![Tam ekran bilgi slaytı](docs/screenshots/9-bilgi-tam-ekran.png)
+
+### 10.9 Sürüm 1.8 notları: 3 / 5 / 7 / 10 günlük tahmin
+- **Bilgi Kutusu → Tam Ekran Yayın → "Hava tahmini kaç gün gösterilsin?"** 3, 5, 7 veya 10 gün seçilir (Open-Meteo en fazla 16 gün verir). Veri seçime göre çekilir (`forecast_days` = seçilen gün + 1).
+- 3 günden fazlasında tam ekran slaytta hava kartı üstte geniş bir şerit olur, diğer kartlar altında tek satırda dizilir. Köşe kutusu her zaman 3 günü gösterir.
+
+![10 günlük tahmin](docs/screenshots/10-bilgi-10-gun.png)
