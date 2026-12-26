@@ -8,6 +8,8 @@ Samed ÇELEBİ tarafından yapılmıştır.
 
 ![Yayın ekranı: bugünün ve yarının yemeği, iki kayan yazı](docs/screenshots/1-yayin-ekrani.png)
 
+> **Sürümler:** Bu dal (`main`) tek ekranlı kararlı sürümdür (v1.8.0). Her ekranda farklı video/içerik oynatmak için [`multiscreen` dalı / v2.0.0 etiketi](https://github.com/CelebiSam99/KioskSign/tree/multiscreen) kullanılır; kurulum ve kullanım README'sinin 10.10 bölümündedir.
+
 ## Özellikler
 
 - **Haftalık yemek listesi:** Günlere göre yemekleri yazarsınız, ekran anında güncellenir. Görünüm seçenekleri: bugün + sonraki günler (büyük yazı, 1–5 gün), günleri tek tek sırayla veya tüm hafta. Dört tema, hafta sonu gösterimi, "sonraki haftaya geç" düğmesi.
