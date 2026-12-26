@@ -131,6 +131,22 @@
   };
 
 
+  // ------------------------------------------------------------ arayüz sürümü (klasik / modern)
+  (function () {
+    const root = document.documentElement;
+    const syncUi = () => {
+      $$('#ui-toggle button').forEach((b) => b.classList.toggle('on', b.dataset.ui === root.dataset.ui));
+      $('#ui-theme').style.display = root.dataset.ui === 'modern' ? '' : 'none';
+    };
+    $$('#ui-toggle button').forEach((b) => { b.onclick = () => { try { localStorage.setItem('ui', b.dataset.ui); } catch (e) { /* yok say */ } location.reload(); }; });
+    $('#ui-theme').onclick = () => {
+      const th = root.dataset.theme === 'light' ? 'dark' : 'light';
+      root.dataset.theme = th;
+      try { localStorage.setItem('uiTheme', th); } catch (e) { /* yok say */ }
+    };
+    syncUi();
+  })();
+
   // ------------------------------------------------------------ çoklu ekran
   const screenList = () => [{ id: 'main', name: (RAW && RAW.player.screen_name) || 'Ana ekran' }].concat((RAW && RAW.screens) || []);
   function selectScreen(id) {

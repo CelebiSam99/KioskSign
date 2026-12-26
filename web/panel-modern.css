@@ -1,0 +1,89 @@
+/* KioskSign "Modern" arayüz teması (sürüm 2.1).
+   Klasik arayüz değişmeden durur; bu dosya yalnız <html data-ui="modern"> iken yüklenir. */
+html[data-ui="modern"] {
+  --bg: #0c1014; --card: #141a21; --card2: #1a222b; --line: #26313c; --text: #e8eef4; --muted: #8796a6;
+  --accent: #2dd4bf; --accent2: #14b8a6; --danger: #f0555a; --success: #34c38f; --warn: #f5b04a;
+  --radius: 16px; --side: 208px;
+  --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 10px 30px -14px rgba(0,0,0,.6);
+  --onaccent: #04211d;
+}
+html[data-ui="modern"][data-theme="light"] {
+  --bg: #f3f5f8; --card: #ffffff; --card2: #f1f4f8; --line: #dde3ea; --text: #17202a; --muted: #607082;
+  --accent: #0d9488; --accent2: #0f766e; --danger: #d6363b; --success: #1c9a6c; --warn: #b7791f;
+  --shadow: 0 1px 2px rgba(20,30,45,.06), 0 12px 28px -18px rgba(20,30,45,.25);
+  --onaccent: #ffffff;
+}
+html[data-ui="modern"] body { font-family: Inter, "Segoe UI Variable", "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif; letter-spacing: -.005em; }
+html[data-ui="modern"] a { color: var(--accent); }
+html[data-ui="modern"] h2 { font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+
+/* üst çubuk */
+html[data-ui="modern"] header { background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line); padding: 10px 22px; }
+html[data-ui="modern"] .brand { font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
+html[data-ui="modern"] .badge { border-radius: 99px; padding: 4px 12px; background: var(--card); }
+html[data-ui="modern"] .badge.ok { background: color-mix(in srgb, var(--success) 16%, transparent); border-color: color-mix(in srgb, var(--success) 45%, transparent); color: var(--success); }
+html[data-ui="modern"] .badge.bad { background: color-mix(in srgb, var(--danger) 16%, transparent); border-color: color-mix(in srgb, var(--danger) 45%, transparent); color: var(--danger); }
+html[data-ui="modern"] .badge.mid { background: color-mix(in srgb, var(--warn) 16%, transparent); border-color: color-mix(in srgb, var(--warn) 45%, transparent); color: var(--warn); }
+
+/* sol menü */
+@media (min-width: 900px) {
+  html[data-ui="modern"] nav#tabs { position: fixed; left: 0; top: 56px; bottom: 0; width: var(--side); flex-direction: column; gap: 2px;
+    padding: 16px 12px; border-bottom: 0; border-right: 1px solid var(--line); background: transparent; overflow-y: auto; z-index: 5; }
+  html[data-ui="modern"] nav#tabs button { text-align: left; border: 0; border-radius: 10px; padding: 10px 14px; color: var(--muted); font-weight: 500; }
+  html[data-ui="modern"] nav#tabs button:hover { background: var(--card); color: var(--text); }
+  html[data-ui="modern"] nav#tabs button.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-weight: 650; }
+  html[data-ui="modern"] main { margin-left: var(--side); max-width: none; padding: 22px 28px 48px; }
+}
+@media (max-width: 899px) {
+  html[data-ui="modern"] nav#tabs { background: transparent; padding: 8px 12px; gap: 6px; border-bottom: 0; }
+  html[data-ui="modern"] nav#tabs button { border: 1px solid var(--line); border-radius: 99px; padding: 7px 14px; background: var(--card); }
+  html[data-ui="modern"] nav#tabs button.on { background: var(--accent); border-color: var(--accent); color: var(--onaccent); }
+}
+
+/* kartlar */
+html[data-ui="modern"] .card { border-radius: var(--radius); border-color: var(--line); box-shadow: var(--shadow); padding: 18px; }
+html[data-ui="modern"] .card-h { margin-bottom: 12px; }
+html[data-ui="modern"] .label { color: var(--muted); }
+
+/* düğmeler */
+html[data-ui="modern"] .btn { border-radius: 10px; background: var(--card2); border-color: var(--line); font-weight: 500; transition: background .12s, transform .08s, border-color .12s; }
+html[data-ui="modern"] .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 10%, var(--card2)); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+html[data-ui="modern"] .btn:active:not(:disabled) { transform: translateY(1px); }
+html[data-ui="modern"] .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--onaccent); font-weight: 650; }
+html[data-ui="modern"] .btn.primary:hover:not(:disabled) { background: var(--accent2); border-color: var(--accent2); color: var(--onaccent); }
+html[data-ui="modern"] .btn.danger { background: var(--danger); border-color: var(--danger); }
+html[data-ui="modern"] .btn.xs { border-radius: 8px; }
+
+/* form alanları */
+html[data-ui="modern"] .input, html[data-ui="modern"] select, html[data-ui="modern"] input[type=text],
+html[data-ui="modern"] input[type=number], html[data-ui="modern"] input[type=date], html[data-ui="modern"] input[type=time], html[data-ui="modern"] textarea {
+  background: var(--card2); border-color: var(--line); color: var(--text); border-radius: 10px; }
+html[data-ui="modern"] .input:focus, html[data-ui="modern"] select:focus, html[data-ui="modern"] textarea:focus {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 1px; border-color: var(--accent); }
+html[data-ui="modern"] .switch .sl { background: color-mix(in srgb, var(--muted) 45%, var(--card2)); }
+html[data-ui="modern"] .switch input:checked + .sl { background: var(--accent); }
+html[data-ui="modern"] input[type=range] { accent-color: var(--accent); }
+html[data-ui="modern"] .dur { background: var(--card2); color: var(--text); }
+
+/* listeler, ilerleme, önizleme */
+html[data-ui="modern"] .list li { border-radius: 12px; background: var(--card2); border-color: transparent; }
+html[data-ui="modern"] .list li:hover { border-color: var(--line); }
+html[data-ui="modern"] .list li.current { border-color: transparent; background: color-mix(in srgb, var(--accent) 12%, var(--card2)); box-shadow: inset 3px 0 0 var(--accent); }
+html[data-ui="modern"] .thumb, html[data-ui="modern"] .now-thumb { border-radius: 8px; }
+html[data-ui="modern"] .tag { background: color-mix(in srgb, var(--muted) 22%, transparent); color: var(--text); }
+html[data-ui="modern"] .progress { background: var(--card2); height: 8px; }
+html[data-ui="modern"] #now-bar { background: linear-gradient(90deg, var(--accent2), var(--accent)); }
+html[data-ui="modern"] .pv-frame { border-radius: 12px; border-color: var(--line); box-shadow: 0 16px 40px -22px rgba(0,0,0,.7); }
+html[data-ui="modern"] .drop { background: var(--card2); border-color: color-mix(in srgb, var(--muted) 45%, transparent); border-radius: 14px; }
+html[data-ui="modern"] .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card2)); }
+html[data-ui="modern"] .empty { border-radius: 12px; }
+html[data-ui="modern"] .corner-grid button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--card2)); }
+html[data-ui="modern"] .ms-card { border-radius: 14px; background: var(--card2); border-color: transparent; }
+html[data-ui="modern"] .ms-card.cur { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+
+/* arayüz değiştirici */
+.ui-toggle { display: inline-flex; gap: 2px; padding: 3px; border-radius: 99px; background: var(--card2); border: 1px solid var(--line); font-size: 12px; }
+.ui-toggle button { border: 0; background: none; color: var(--muted); padding: 3px 10px; border-radius: 99px; font: inherit; cursor: pointer; }
+.ui-toggle button.on { background: var(--accent2); color: #fff; }
+html[data-ui="modern"] .ui-toggle button.on { background: var(--accent); color: var(--onaccent); }

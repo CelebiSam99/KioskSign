@@ -8,13 +8,29 @@
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#12202b">
 <title>KioskSign — Yönetim</title>
+<script>
+/* arayüz sürümü: klasik (varsayılan) veya modern. Adres: /panel?ui=modern | /panel?ui=klasik */
+(function () {
+  try {
+    var q = new URLSearchParams(location.search).get('ui');
+    if (q === 'modern' || q === 'klasik') localStorage.setItem('ui', q);
+    var ui = localStorage.getItem('ui') === 'modern' ? 'modern' : 'klasik';
+    var th = localStorage.getItem('uiTheme') === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.ui = ui; document.documentElement.dataset.theme = th;
+    
+  } catch (e) { /* yok say */ }
+})();
+</script>
 <link rel="stylesheet" href="/static/panel.css">
 <link rel="stylesheet" href="/static/menu.css">
+<script>try { if (document.documentElement.dataset.ui === 'modern') document.write('<link rel="stylesheet" href="/static/panel-modern.css">'); } catch (e) {}</script>
 </head>
 <body>
 <header>
   <div class="brand"><img class="logo-mark" src="/static/icons/icon.svg" alt=""> KioskSign</div>
   <label id="scr-wrap" class="scr-wrap" style="display:none" title="Düzenlenen ekran">📺 <select id="scr-sel" class="input"></select></label>
+  <div class="ui-toggle" id="ui-toggle" title="Arayüz sürümü"><button data-ui="klasik">Klasik</button><button data-ui="modern">Modern</button></div>
+  <button class="btn xs" id="ui-theme" style="display:none" title="Açık / koyu tema">Tema</button>
   <div class="hstat">
     <span id="conn" class="badge">Bağlanıyor…</span>
     <span id="pstat" class="badge">Oynatıcı: ?</span>

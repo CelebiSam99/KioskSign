@@ -8,6 +8,8 @@ Samed ÇELEBİ tarafından yapılmıştır.
 
 ![Yayın ekranı: bugünün ve yarının yemeği, iki kayan yazı](docs/screenshots/1-yayin-ekrani.png)
 
+> **Sürüm 2.1 — Modern arayüz:** Panelin yanına, istenirse açılan yeni bir **Modern** tasarım eklendi (sol menü, yumuşak kartlar, açık/koyu tema). Klasik arayüz aynen durur. Ayrıntı: [bölüm 10.11](#1011-sürüm-21-notları-modern-arayüz).
+>
 > **Sürüm 2.0 — Çoklu ekran:** Bu dal (`multiscreen`, etiket `v2.0.0`) her ekranda farklı video/içerik oynatmayı ekler. Ayrıntı: [bölüm 10.10](#1010-sürüm-20-notları-çoklu-ekran). Tek ekranlı kararlı sürüm `main` dalında (v1.8.0) durur.
 
 ## Özellikler
@@ -425,3 +427,9 @@ Her ekran kendi çalma listesini, ekran ayarını (kenar boşlukları, döndürm
 **Güncelleme ve geri dönüş:** 1.8.0'dan geçişte `data/state.json` otomatik uyumlu olur (ek ekran yoksa davranış öncekiyle aynıdır). Eski sürüme dönmek için `main` dalını veya v1.8.0 etiketini kullanın.
 
 **Bilinen sınırlar:** Gerçek çoklu monitör ve Windows kurulumu geliştirici ortamında denenemedi; ilk kurulumda monitör sıralamasını (Monitör 1, 2…) kontrol edin.
+
+### 10.11 Sürüm 2.1 notları: modern arayüz
+- Panelin sağ üstündeki **Klasik | Modern** anahtarı arayüzü değiştirir. Seçim tarayıcıda hatırlanır; varsayılan **Klasik**'tir, yani mevcut kullanım değişmez.
+- Adresle de seçilebilir: `http://SUNUCU:8080/panel?ui=modern` veya `?ui=klasik`. Telefondaki ve bilgisayardaki panel ayrı ayrı seçilebilir.
+- Modern tasarım: masaüstünde sol menü, telefonda yatay hap biçimli sekmeler; yumuşak köşeli kartlar, turkuaz vurgu rengi, **Tema** düğmesiyle açık/koyu.
+- Tüm işlevler (ekranlar, çalma listesi, ön izleme…) iki arayüzde aynıdır; fark yalnız `web/panel-modern.css` dosyasındadır. Klasik tasarım `web/panel.css` olarak değişmemiştir.

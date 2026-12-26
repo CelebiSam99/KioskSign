@@ -32,7 +32,7 @@ from .config import (CFG, DATA, LOG_DIR, LOGO_DIR, MEDIA_DIR, MUSIC_DIR, STATE_P
 from .net import MDNS, get_ips
 from .state import DEFAULT_STATE, Store
 
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 log = logging.getLogger("kiosksign")
 
 
