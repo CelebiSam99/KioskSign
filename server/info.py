@@ -147,6 +147,7 @@ def refresh(store, push, force=False):
         return bool(T.get("enabled") and (T.get("auto_weather") or (T.get("popup_enabled") and T.get("popup_content") in ("both", "weather"))))
     tick_weather = _wants("ticker") or _wants("ticker2")
     in_list = any(i.get("media_id") == "info" for i in snap.get("playlist", [])) or any(
+        i.get("media_id") == "info" for sc in snap.get("screens", []) for i in sc.get("playlist", [])) or any(
         i.get("media_id") == "info" for sc in snap.get("schedules", []) for i in sc.get("items", []))
     if not cfg.get("enabled") and not tick_weather and not in_list and not force:
         return

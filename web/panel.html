@@ -14,6 +14,7 @@
 <body>
 <header>
   <div class="brand"><img class="logo-mark" src="/static/icons/icon.svg" alt=""> KioskSign</div>
+  <label id="scr-wrap" class="scr-wrap" style="display:none" title="Düzenlenen ekran">📺 <select id="scr-sel" class="input"></select></label>
   <div class="hstat">
     <span id="conn" class="badge">Bağlanıyor…</span>
     <span id="pstat" class="badge">Oynatıcı: ?</span>
@@ -30,7 +31,8 @@
   <button data-tab="logo">Logo</button>
   <button data-tab="ticker">Kayan Yazı</button>
   <button data-tab="bilgi">Bilgi Kutusu</button>
-  <button data-tab="ekran">Ekran</button>
+  <button data-tab="ekranlar">Ekranlar</button>
+  <button data-tab="ekran">Ekran Ayarı</button>
   <button data-tab="acil">Acil Duyuru</button>
   <button data-tab="sistem">Sistem</button>
 </nav>
@@ -474,6 +476,20 @@
       <button class="btn danger big" id="em-go">⚠ ACİL DUYURUYU YAYINLA</button>
       <button class="btn success big" id="em-stop">✓ Normale Dön</button>
     </div>
+  </div>
+</section>
+
+<!-- ============================================================ EKRANLAR (çoklu ekran) -->
+<section id="tab-ekranlar" class="tab">
+  <div class="card">
+    <div class="card-h"><h2>Ekranlar</h2>
+      <div class="btnrow tight"><button class="btn primary" id="ms-add">+ Ekran ekle</button></div>
+    </div>
+    <p class="hint">Her ekranın kendi çalma listesi, ekran ayarı (kenar boşluğu, döndürme, sığdırma) ve sesi vardır.
+      Bir ekranın listesini düzenlemek için "Listeyi düzenle"yi seçin; Yayın, Ekran Ayarı ve Sunum sekmeleri seçili ekran için çalışır.
+      Ek ekranlar bu bilgisayarın başka bir monitöründe ya da ağdaki başka bir cihazda (TV, mini PC) adres açılarak gösterilebilir.
+      Logo, kayan yazı, bilgi kutusu, yemek listesi ve acil duyurular tüm ekranlarda ortaktır; takvimli yayın yalnız ana ekranı etkiler.</p>
+    <div id="ms-list" class="ms-list"></div>
   </div>
 </section>
 

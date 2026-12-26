@@ -4,8 +4,28 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-  let S = null;    // sunucu durumu (state)
-  let ST = null;   // oynatıcı durumu (status)
+  let S = null;    // seçili ekranın görünümü (çalma listesi/ekran ayarı/ses o ekrana göre)
+  let RAW = null;  // sunucudan gelen ham durum
+  let ST = null;   // seçili ekranın oynatıcı durumu
+  let STRAW = null;
+  let CUR = 'main'; // düzenlenen ekran
+  try { CUR = localStorage.getItem('curScreen') || 'main'; } catch (e) { /* yok say */ }
+  const SPATH = /^\/api\/(playlist|display)(\?|$)/;
+
+  function viewOf(raw) {
+    if (!raw) return raw;
+    const scr = (raw.screens || []).find((x) => x.id === CUR);
+    if (CUR !== 'main' && !scr) { CUR = 'main'; }
+    if (CUR === 'main') return raw;
+    return { ...raw, playlist: scr.playlist, display: scr.display,
+             player: { ...raw.player, volume: scr.volume, muted: scr.muted } };
+  }
+  function statusOf(st) {
+    if (!st || CUR === 'main' || !st.screens) return st;
+    const e = st.screens[CUR] || { online: false, kiosk: false };
+    return { ...st, player_online: e.online, main_online: e.kiosk, player: e.online ? { ...e, main: e.kiosk } : null };
+  }
+  const scrQ = (u) => (CUR === 'main' ? u : u + (u.includes('?') ? '&' : '?') + 'screen=' + encodeURIComponent(CUR));
 
   // ------------------------------------------------------------ yardımcılar
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29,6 +49,8 @@
 
   async function api(method, url, body) {
     const opt = { method, headers: {} };
+    if (SPATH.test(url) || (url === '/api/player' && method === 'PUT' && body && ('volume' in body || 'muted' in body) && CUR !== 'main')) url = scrQ(url);
+    if (url === '/api/control' && CUR !== 'main' && body && !body.screen) body = { ...body, screen: CUR };
     if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
     const r = await fetch(url, opt);
     if (!r.ok) {
@@ -67,7 +89,7 @@
     f.allow = 'autoplay; fullscreen';
     f.setAttribute('allowfullscreen', '');
     f.title = 'Yayın önizleme';
-    f.src = '/player?preview=1';
+    f.src = '/player?preview=1' + (CUR === 'main' ? '' : '&screen=' + encodeURIComponent(CUR));
     f.onload = () => { postTo(f, { type: 'sound', on: PV.sound }); if (onLoad) onLoad(f); };
     slot.appendChild(f);
   }
@@ -108,8 +130,90 @@
     ['pv-main', 'pv-ticker'].forEach((id) => postTo(frameIn(id), { type: 'sound', on: PV.sound }));
   };
 
+
+  // ------------------------------------------------------------ çoklu ekran
+  const screenList = () => [{ id: 'main', name: (RAW && RAW.player.screen_name) || 'Ana ekran' }].concat((RAW && RAW.screens) || []);
+  function selectScreen(id) {
+    CUR = id;
+    try { localStorage.setItem('curScreen', id); } catch (e) { /* yok say */ }
+    S = viewOf(RAW); ST = statusOf(STRAW);
+    ['pv-main', 'pv-ticker', 'pv-display', 'pv-mini'].forEach(dropFrame);
+    syncFrames(); renderScreens(); renderAll();
+  }
+  $('#scr-sel').onchange = (e) => selectScreen(e.target.value);
+  let scrSig = '';
+  function renderScreens() {
+    if (!RAW) return;
+    if (CUR !== 'main' && !(RAW.screens || []).some((x) => x.id === CUR)) { selectScreen('main'); return; }
+    const list = screenList();
+    $('#scr-wrap').style.display = list.length > 1 ? '' : 'none';
+    const sel = $('#scr-sel');
+    const sig = list.map((x) => x.id + ':' + x.name).join('|') + '#' + CUR;
+    if (sig !== scrSig) {
+      scrSig = sig;
+      sel.innerHTML = list.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+      sel.value = CUR;
+    }
+    if (!$('#tab-ekranlar').classList.contains('on') || isEditing($('#ms-list'))) return;
+    drawScreenCards();
+  }
+  let cardSig = '';
+  function drawScreenCards() {
+    const mons = (window.__mons || []);
+    const sts = (STRAW && STRAW.screens) || {};
+    const sig = JSON.stringify([RAW.screens, RAW.player.screen_name, RAW.player.volume, RAW.player.muted, CUR, mons.length,
+      Object.keys(sts).map((k) => [k, sts[k].online, sts[k].kiosk, sts[k].status && sts[k].status.name])]);
+    if (sig === cardSig) return;
+    cardSig = sig;
+    const base = location.origin;
+    const monOpt = (v) => Array.from({ length: Math.max(mons.length, 2) }, (_, i) => `<option value="${i + 1}"${(v || 0) === i + 1 ? ' selected' : ''}>Monitör ${i + 1}${mons[i] ? ` (${mons[i].w}×${mons[i].h})` : ''}</option>`).join('');
+    $('#ms-list').innerHTML = screenList().map((x) => {
+      const main = x.id === 'main';
+      const e = sts[x.id] || {};
+      const vol = main ? RAW.player.volume : x.volume, muted = main ? RAW.player.muted : x.muted;
+      const n = main ? RAW.playlist.length : x.playlist.length;
+      const np = e.status && !e.status.idle && e.status.name ? '▶ ' + esc(e.status.name) : (e.online ? 'Boşta' : '');
+      const url = base + '/player' + (main ? '' : '?screen=' + x.id);
+      return `<div class="ms-card${x.id === CUR ? ' cur' : ''}" data-id="${esc(x.id)}">
+        <div class="ms-top"><input class="input ms-name" value="${esc(x.name)}" maxlength="40">
+          <span class="badge ${e.kiosk ? 'ok' : e.online ? 'mid' : 'bad'}">${e.kiosk ? 'Tam ekran açık' : e.online ? 'Tarayıcıda açık' : 'Çevrimdışı'}</span></div>
+        <div class="ms-now">${n} öğe${np ? ' · ' + np : ''}</div>
+        ${main ? '<div class="ms-row">Yayın bilgisayarının ana monitörü (Sistem/Ekran ayarındaki monitör seçimi geçerli).</div>' : `
+        <div class="ms-row"><label><input type="checkbox" class="ms-local"${x.local ? ' checked' : ''}> Bu bilgisayarda aç</label>
+          <select class="input ms-mon"${x.local ? '' : ' disabled'}>${monOpt(x.monitor)}</select></div>`}
+        <div class="ms-row">Adres: <span class="ms-url">${esc(url)}</span> <button class="btn xs ms-copy">Kopyala</button></div>
+        <div class="ms-row"><label>Ses <input type="range" class="ms-vol" min="0" max="100" value="${Math.round(vol * 100)}"></label>
+          <label><input type="checkbox" class="ms-mute"${muted ? ' checked' : ''}> Sessiz</label></div>
+        <div class="btnrow tight">
+          <button class="btn xs primary ms-edit">Listeyi düzenle</button>
+          ${main ? '' : '<button class="btn xs ms-copyfrom">Ana ekranın listesini kopyala</button>'}
+          <button class="btn xs ms-id">Kimliklendir</button>
+          ${main ? '' : '<button class="btn xs danger ms-del">Sil</button>'}
+        </div></div>`;
+    }).join('');
+    $$('#ms-list .ms-card').forEach((c) => {
+      const id = c.dataset.id, main = id === 'main';
+      c.querySelector('.ms-name').onchange = (e) => run(api('PUT', '/api/screens/' + id, { name: e.target.value }), 'Kaydedildi');
+      c.querySelector('.ms-edit').onclick = () => { selectScreen(id); showTab('yayin'); };
+      c.querySelector('.ms-id').onclick = () => run(api('POST', '/api/control', { cmd: 'identify', screen: id }), 'Ekranda ad gösterildi');
+      c.querySelector('.ms-copy').onclick = () => { try { navigator.clipboard.writeText(c.querySelector('.ms-url').textContent); toast('Adres kopyalandı'); } catch (e) { toast('Kopyalanamadı', 'err'); } };
+      const vol = c.querySelector('.ms-vol'), mute = c.querySelector('.ms-mute');
+      const saveVol = () => run(api('PUT', main ? '/api/player?screen=main' : '/api/screens/' + id,
+        { volume: vol.value / 100, muted: mute.checked }));
+      vol.onchange = saveVol; mute.onchange = saveVol;
+      if (!main) {
+        c.querySelector('.ms-local').onchange = (e) => run(api('PUT', '/api/screens/' + id, { local: e.target.checked }), e.target.checked ? 'Başlatıcı bu ekran için pencere açacak' : 'Kaydedildi');
+        c.querySelector('.ms-mon').onchange = (e) => run(api('PUT', '/api/screens/' + id, { monitor: +e.target.value }), 'Monitör kaydedildi');
+        c.querySelector('.ms-copyfrom').onclick = () => { if (confirm('Bu ekranın listesi ana ekranınkiyle değiştirilsin mi?')) run(api('POST', `/api/screens/${id}/copy`, { from: 'main' }), 'Liste kopyalandı'); };
+        c.querySelector('.ms-del').onclick = () => { if (confirm('Bu ekran silinsin mi? Çalma listesi de silinir.')) run(api('DELETE', '/api/screens/' + id), 'Ekran silindi'); };
+      }
+    });
+  }
+  $('#ms-add').onclick = () => run(api('POST', '/api/screens', {}).then((r) => { setTimeout(() => selectScreen(r.id), 300); }), 'Ekran eklendi');
+  api('GET', '/api/monitors').then((m) => { window.__mons = m.monitors || []; }).catch(() => {});
+
   // ------------------------------------------------------------ sekmeler
-  const TABS = ['yayin', 'yemek', 'sunum', 'takvim', 'logo', 'ticker', 'bilgi', 'ekran', 'acil', 'sistem'];
+  const TABS = ['yayin', 'yemek', 'sunum', 'takvim', 'logo', 'ticker', 'bilgi', 'ekranlar', 'ekran', 'acil', 'sistem'];
   function showTab(t) {
     if (!TABS.includes(t)) t = 'yayin';
     $$('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
@@ -118,6 +222,7 @@
     PV.tab = t;
     syncFrames();
     if (t === 'sistem') loadSystem();
+    if (t === 'ekranlar') { cardSig = ''; if (RAW) renderScreens(); }
     if (t === 'yemek') setTimeout(() => window.mnPreviewRefresh && window.mnPreviewRefresh(), 30);
     if (t === 'sunum') window.slLoadCaps && window.slLoadCaps();
   }
@@ -133,8 +238,8 @@
     ws.onerror = () => { try { ws.close(); } catch (e) { /* yok say */ } };
     ws.onmessage = (e) => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.type === 'state') { S = m.state; renderAll(); }
-      else if (m.type === 'status') { ST = m.status; renderStatus(); }
+      if (m.type === 'state') { RAW = m.state; S = viewOf(RAW); renderScreens(); renderAll(); }
+      else if (m.type === 'status') { STRAW = m.status; ST = statusOf(STRAW); renderScreens(); renderStatus(); }
     };
   }
 
@@ -1328,6 +1433,7 @@
     fd.append('resolution', $('#sl-res').value);
     fd.append('use_timings', $('#sl-timings').checked ? 'true' : 'false');
     fd.append('add_to_playlist', $('#sl-add').checked ? 'true' : 'false');
+    fd.append('screen', CUR);
     fd.append('music_id', SL.music || '');
     fd.append('music_volume', $('#sl-mv').value);
     SL.busy = true; slGoState();

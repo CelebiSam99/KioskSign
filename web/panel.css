@@ -288,3 +288,15 @@ code { background: #0b0e13; padding: 1px 5px; border-radius: 4px; font-size: 12p
 .ib-results button:hover { border-color: var(--accent); }
 .checks { display: grid; gap: 8px; } .checks.inline { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .checks.inline label { display: inline-flex; align-items: center; gap: 6px; }
+
+/* çoklu ekran */
+.scr-wrap { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.scr-wrap select { max-width: 180px; }
+.ms-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+.ms-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--card2); display: flex; flex-direction: column; gap: 8px; }
+.ms-card.cur { border-color: var(--accent2); box-shadow: 0 0 0 1px var(--accent2) inset; }
+.ms-top { display: flex; gap: 8px; align-items: center; }
+.ms-top input { flex: 1; min-width: 0; }
+.ms-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.ms-url { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; opacity: .85; }
+.ms-now { font-size: 12px; opacity: .75; }

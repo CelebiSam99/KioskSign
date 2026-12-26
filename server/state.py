@@ -20,7 +20,8 @@ log = logging.getLogger("kiosksign")
 DEFAULT_STATE = {
     "version": 1,
     "media": {},        # id -> medya kaydı
-    "playlist": [],     # [{uid, media_id, duration}]
+    "playlist": [],     # [{uid, media_id, duration}]  (ana ekran)
+    "screens": [],      # ek ekranlar: {id, name, local, monitor, volume, muted, playlist, display}
     "logo": {
         "file": None,
         "enabled": True,
@@ -68,6 +69,7 @@ DEFAULT_STATE = {
         "show_ip_on_start": True,
         "resume_index": 0,
         "monitor": 0,           # 0 = ana ekran, 1.. = sıradaki monitör
+        "screen_name": "Ana ekran",
         "restart_token": 0,     # artınca başlatıcı tarayıcıyı yeniden açar
     },
     "display": {

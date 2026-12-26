@@ -6,6 +6,7 @@
   const $ = (s) => document.querySelector(s);
   const QS = new URLSearchParams(location.search);
   const IS_MAIN = QS.get('main') === '1';
+  const SCR_ID = (QS.get('screen') || 'main').replace(/[^\w-]/g, '').slice(0, 20) || 'main';   // çoklu ekran kimliği
   const IS_PREVIEW = QS.get('preview') === '1';   // panel içindeki canlı önizleme
   if (!IS_PREVIEW) document.body.classList.add('kiosk');
   const FADE_MS = 350;
@@ -444,7 +445,8 @@
   // ------------------------------------------------------------ önizleme modu
   // Önizleme kendi başına oynar ama ana yayın ekranının durumunu (öğe, konum, duraklatma) takip eder.
   function followMain(st) {
-    const s = st && st.main_online && st.player && st.player.status;
+    const mine = st && st.screens && st.screens[SCR_ID];
+    const s = mine && mine.kiosk && mine.status;
     if (!s || !state || !playlist.length) return;
     if (s.paused !== paused) setPaused(!!s.paused);
     if (s.idle || !s.uid) return;
@@ -828,7 +830,8 @@
       if (info.mdns && info.mdns.enabled) urls.push(info.mdns.url);
       const html = urls.map((u) => `<div>${u}</div>`).join('');
       $('#idle-urls').innerHTML = '<div style="opacity:.7">Yönetim paneli:</div>' + html;
-      $('#info').innerHTML = '<div>Yönetim paneli adresi:</div>' + urls.map((u) => `<b>${u}</b>`).join('<br>');
+      const nm = (state && (state.screen_name || (state.player && state.player.screen_name))) ? `<div style="opacity:.7">Ekran: ${String(state.screen_name || state.player.screen_name).replace(/[<>&]/g, '')}</div>` : '';
+      $('#info').innerHTML = nm + '<div>Yönetim paneli adresi:</div>' + urls.map((u) => `<b>${u}</b>`).join('<br>');
     } catch (e) { /* sunucu yoksa sessizce geç */ }
   }
   async function showInfo(ms) {
@@ -886,7 +889,7 @@
   function connect() {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     const role = IS_PREVIEW ? 'role=preview' : `role=player${IS_MAIN ? '&main=1' : ''}`;
-    ws = new WebSocket(`${proto}://${location.host}/ws?${role}`);
+    ws = new WebSocket(`${proto}://${location.host}/ws?${role}&screen=${SCR_ID}`);
     ws.onopen = () => { clearTimeout(offlineTimer); $('#offline').style.display = 'none'; sendStatus(); };
     ws.onmessage = (ev) => {
       let m;

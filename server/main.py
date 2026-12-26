@@ -4,6 +4,7 @@
 Normal kullanımda launcher.py bu sunucuyu ve tam ekran oynatıcıyı birlikte başlatır.
 """
 import asyncio
+import copy
 import json
 import logging
 import os
@@ -29,9 +30,9 @@ from . import slides as SL
 from .config import (CFG, DATA, LOG_DIR, LOGO_DIR, MEDIA_DIR, MUSIC_DIR, STATE_PATH, THUMB_DIR, TMP_DIR, WEB_DIR,
                      WORK_DIR)
 from .net import MDNS, get_ips
-from .state import Store
+from .state import DEFAULT_STATE, Store
 
-VERSION = "1.8.0"
+VERSION = "2.0.0"
 log = logging.getLogger("kiosksign")
 
 
@@ -58,14 +59,56 @@ def new_id(n=10):
     return uuid.uuid4().hex[:n]
 
 
+# ---------------------------------------------------------------- çoklu ekran
+MAIN = "main"            # ana ekran: state["playlist"], state["display"], takvim vb.
+MAX_SCREENS = 12         # ana ekran dışındaki ek ekran sayısı sınırı
+
+
+def find_screen(s, sid):
+    return next((x for x in s.get("screens", []) if x["id"] == sid), None)
+
+
+def screen_view(snap, sid):
+    """Bir oynatıcının/önizlemenin göreceği durum. Ana ekran her şeyi görür; ek ekranlar kendi çalma listesi,
+    ekran ayarı ve ses ayarıyla görür. Logo, kayan yazı, bilgi kutusu, acil duyuru, yemek listesi ortaktır."""
+    if sid == MAIN:
+        return snap
+    scr = find_screen(snap, sid)
+    v = dict(snap)
+    v["screen_id"] = sid
+    v["schedule_run"] = None            # takvimli yayın yalnız ana ekranda
+    if not scr:
+        v["playlist"] = []
+        v["screen_missing"] = True
+        return v
+    v["playlist"] = scr["playlist"]
+    v["display"] = scr["display"]
+    v["screen_name"] = scr["name"]
+    v["player"] = {**snap["player"], "volume": scr.get("volume", 1.0), "muted": scr.get("muted", True),
+                   "resume_index": 0}
+    return v
+
+
 # ---------------------------------------------------------------- WebSocket merkezi
 class Hub:
     def __init__(self):
-        self.players = {}       # ws -> bilgi
+        self.players = {}       # ws -> bilgi (screen, main, kiosk, ...)
         self.panels = set()
-        self.previews = set()   # panel içindeki canlı önizlemeler (ana oynatıcıyı takip eder)
+        self.previews = {}      # ws -> ekran kimliği (panel içindeki canlı önizlemeler)
         self.loop = None
         self.main_last_seen = None
+        self.screen_seen = {}   # ekran kimliği -> tam ekran (kiosk) oynatıcıdan son haber zamanı
+        self.screen_names = {MAIN: "Ana ekran"}
+
+    def sync_screens(self):
+        snap = store.snapshot()
+        names = {MAIN: snap["player"].get("screen_name") or "Ana ekran"}
+        for x in snap["screens"]:
+            names[x["id"]] = x["name"]
+        self.screen_names = names
+        for sid in list(self.screen_seen):
+            if sid not in names:
+                self.screen_seen.pop(sid, None)
 
     async def send(self, ws, msg):
         try:
@@ -80,13 +123,20 @@ class Hub:
             await asyncio.gather(*(self.send(w, msg) for w in targets))
 
     async def push_state(self):
-        await self.broadcast({"type": "state", "state": store.snapshot()})
+        snap = store.snapshot()
+        jobs = [self.send(ws, {"type": "state", "state": screen_view(snap, i["screen"])}) for ws, i in list(self.players.items())]
+        jobs += [self.send(ws, {"type": "state", "state": screen_view(snap, sid)}) for ws, sid in list(self.previews.items())]
+        jobs += [self.send(ws, {"type": "state", "state": snap}) for ws in list(self.panels)]
+        if jobs:
+            await asyncio.gather(*jobs)
 
     async def push_status(self):
         await self.broadcast({"type": "status", "status": status_payload()}, players=False)
 
-    async def command(self, cmd, **kw):
-        await self.broadcast({"type": "cmd", "cmd": cmd, **kw}, panels=False)
+    async def command(self, cmd, screen=None, **kw):
+        targets = [ws for ws, i in self.players.items() if screen in (None, "all") or i["screen"] == screen]
+        if targets:
+            await asyncio.gather(*(self.send(w, {"type": "cmd", "cmd": cmd, **kw}) for w in targets))
 
     def push_state_threadsafe(self):
         if self.loop and not self.loop.is_closed():
@@ -100,7 +150,19 @@ slides_worker = SL.SlidesWorker(store, hub.push_state_threadsafe)
 
 def status_payload():
     infos = list(hub.players.values())
-    main = next((i for i in infos if i["main"]), None) or (infos[0] if infos else None)
+
+    def pick(sid):
+        c = [i for i in infos if i["screen"] == sid]
+        return next((i for i in c if i["kiosk"]), None) or (c[0] if c else None)
+
+    main = pick(MAIN)
+    screens = {}
+    for sid, name in hub.screen_names.items():
+        c = [i for i in infos if i["screen"] == sid]
+        one = pick(sid)
+        screens[sid] = {"id": sid, "name": name, "online": bool(c), "kiosk": any(i["kiosk"] for i in c),
+                        "count": len(c), "ip": one["ip"] if one else None,
+                        "status": one["status"] if one else None}
     return {
         "player_online": bool(infos),
         "main_online": any(i["main"] for i in infos),
@@ -109,6 +171,7 @@ def status_payload():
             "ip": main["ip"], "main": main["main"], "ua": main["ua"],
             "connected": main["connected"], "status": main["status"],
         },
+        "screens": screens,
         "server_time": time.time(),
     }
 
@@ -198,6 +261,7 @@ async def lifespan(app):
     store.update(lambda s: s["display"].__setitem__("test_pattern", False))   # test deseni açılışta kapalı
     hk = asyncio.create_task(_housekeeping())
     sch_task = asyncio.create_task(_scheduler_loop())
+    hub.sync_screens()
     info_task = asyncio.create_task(_info_loop())
     banner()
     yield
@@ -254,8 +318,10 @@ app.mount("/music", StaticFiles(directory=MUSIC_DIR), name="music")
 @app.get("/api/health")
 async def health():
     age = None if hub.main_last_seen is None else round(time.time() - hub.main_last_seen, 1)
-    return {"ok": True, "uptime": round(time.time() - STARTED), "main_player_age": age,
-            "players": len(hub.players)}
+    now = time.time()
+    return {"ok": True, "uptime": round(now - STARTED), "main_player_age": age,
+            "players": len(hub.players),
+            "screen_ages": {sid: round(now - ts, 1) for sid, ts in hub.screen_seen.items()}}
 
 
 @app.get("/api/state")
@@ -362,6 +428,8 @@ async def delete_media(mid: str):
     def fn(s):
         s["media"].pop(mid, None)
         s["playlist"] = [p for p in s["playlist"] if p["media_id"] != mid]
+        for scr in s["screens"]:
+            scr["playlist"] = [p for p in scr["playlist"] if p["media_id"] != mid]
         for sc in s["schedules"]:
             sc["items"] = [i for i in sc["items"] if i["media_id"] != mid]
     store.update(fn)
@@ -389,8 +457,15 @@ class PlaylistItem(BaseModel):
     duration: Optional[float] = None
 
 
+def _need_screen(screen):
+    if screen != MAIN and not find_screen(store.snapshot(), screen):
+        raise HTTPException(404, "Ekran bulunamadı")
+
+
 @app.put("/api/playlist")
-async def put_playlist(items: List[PlaylistItem]):
+async def put_playlist(items: List[PlaylistItem], screen: str = MAIN):
+    _need_screen(screen)
+
     def fn(s):
         out, seen = [], set()
         for it in items:
@@ -402,10 +477,13 @@ async def put_playlist(items: List[PlaylistItem]):
             if d is not None:
                 d = max(1.0, min(86400.0, float(d)))
             out.append({"uid": uid, "media_id": it.media_id, "duration": d})
-        s["playlist"] = out
+        if screen == MAIN:
+            s["playlist"] = out
+        else:
+            find_screen(s, screen)["playlist"] = out
         return len(out)
     n = store.update(fn)
-    log.info("Çalma listesi güncellendi (%d öğe)", n)
+    log.info("Çalma listesi güncellendi (%s, %d öğe)", screen, n)
     await hub.push_state()
     return {"ok": True, "count": n}
 
@@ -606,15 +684,16 @@ class DisplaySettings(BaseModel):
 
 
 @app.put("/api/display")
-async def put_display(body: DisplaySettings):
+async def put_display(body: DisplaySettings, screen: str = MAIN):
+    _need_screen(screen)
     data = body.model_dump(exclude_none=True)
     if "rotation" in data and data["rotation"] not in (0, 90, 180, 270):
         raise HTTPException(400, "Döndürme 0, 90, 180 veya 270 olmalı")
     if "fit" in data and data["fit"] not in ("contain", "cover", "fill"):
         raise HTTPException(400, "Geçersiz sığdırma modu")
-    store.update(lambda s: s["display"].update(data))
+    store.update(lambda s: (s["display"] if screen == MAIN else find_screen(s, screen)["display"]).update(data))
     if set(data) - {"test_pattern"}:
-        log.info("Ekran ayarları güncellendi: %s", data)
+        log.info("Ekran ayarları güncellendi (%s): %s", screen, data)
     await hub.push_state()
     return {"ok": True}
 
@@ -848,6 +927,7 @@ async def slides_convert(
     music_volume: float = Form(30),
     add_to_playlist: bool = Form(False),
     title: str = Form(""),
+    screen: str = Form("main"),
 ):
     free_mb = shutil.disk_usage(DATA).free / 1e6
     if free_mb < CFG["min_free_disk_mb"]:
@@ -870,7 +950,7 @@ async def slides_convert(
             "seconds": max(1.0, min(600.0, seconds)), "use_timings": use_timings,
             "fade": max(0.0, min(3.0, fade)), "resolution": resolution if resolution in SL.RES else "1080",
             "music_id": music_id or "", "music_volume": max(0.0, min(100.0, music_volume)),
-            "add_to_playlist": add_to_playlist,
+            "add_to_playlist": add_to_playlist, "screen": screen,
         },
     }
     def fn(s):
@@ -911,9 +991,14 @@ class PlayerSettings(BaseModel):
 
 
 @app.put("/api/player")
-async def put_player(body: PlayerSettings):
+async def put_player(body: PlayerSettings, screen: str = MAIN):
+    _need_screen(screen)
     data = body.model_dump(exclude_none=True)
-    store.update(lambda s: s["player"].update(data))
+    if screen != MAIN:          # ek ekranlarda yalnız ses ayarı ekrana özeldir
+        data = {k: v for k, v in data.items() if k in ("volume", "muted")}
+        store.update(lambda s: find_screen(s, screen).update(data))
+    else:
+        store.update(lambda s: s["player"].update(data))
     await hub.push_state()
     return {"ok": True}
 
@@ -1005,8 +1090,108 @@ async def info_geocode(q: str):
 async def get_monitors():
     from . import monitors
     p = store.snapshot()["player"]
+    snap = store.snapshot()
     return {"monitors": monitors.list_monitors(), "selected": p.get("monitor", 0),
-            "restart_token": p.get("restart_token", 0)}
+            "restart_token": p.get("restart_token", 0),
+            "screens": [{"id": x["id"], "name": x["name"], "local": x.get("local", False),
+                         "monitor": x.get("monitor", 0)} for x in snap["screens"]]}
+
+
+# ---------------------------------------------------------------- çoklu ekran
+class ScreenBody(BaseModel):
+    name: Optional[str] = None
+    local: Optional[bool] = None
+    monitor: Optional[int] = None
+    volume: Optional[float] = None
+    muted: Optional[bool] = None
+
+
+@app.get("/api/screens")
+async def list_screens():
+    s = store.snapshot()
+    return [{"id": MAIN, "name": s["player"].get("screen_name", "Ana ekran")}] + \
+           [{"id": x["id"], "name": x["name"], "local": x["local"], "monitor": x["monitor"]} for x in s["screens"]]
+
+
+@app.post("/api/screens")
+async def add_screen(body: ScreenBody = Body(default=ScreenBody())):
+    def fn(s):
+        if len(s["screens"]) >= MAX_SCREENS:
+            raise HTTPException(400, f"En fazla {MAX_SCREENS} ek ekran eklenebilir")
+        used = {x["id"] for x in s["screens"]}
+        n = 2
+        while str(n) in used:
+            n += 1
+        mons = {int(x.get("monitor", 0)) for x in s["screens"] if x.get("local")} | {int(s["player"].get("monitor", 0)) or 1}
+        mon = next(i for i in range(1, 64) if i not in mons)
+        scr = {"id": str(n), "name": (body.name or f"Ekran {n}").strip()[:40] or f"Ekran {n}",
+               "local": bool(body.local) if body.local is not None else False,
+               "monitor": body.monitor if body.monitor is not None else mon,
+               "volume": 1.0, "muted": True, "playlist": [],
+               "display": copy.deepcopy(DEFAULT_STATE["display"])}
+        s["screens"].append(scr)
+        return scr["id"]
+    sid = store.update(fn)
+    hub.sync_screens()
+    await hub.push_state()
+    await hub.push_status()
+    log.info("Ekran eklendi: %s", sid)
+    return {"ok": True, "id": sid}
+
+
+@app.put("/api/screens/{sid}")
+async def edit_screen(sid: str, body: ScreenBody):
+    data = body.model_dump(exclude_none=True)
+    if "name" in data:
+        data["name"] = data["name"].strip()[:40] or "Ekran"
+    if "volume" in data:
+        data["volume"] = max(0.0, min(1.0, data["volume"]))
+    if "monitor" in data:
+        data["monitor"] = max(0, min(63, data["monitor"]))
+    _need_screen(sid)
+
+    def fn(s):
+        if sid == MAIN:
+            if "name" in data:
+                s["player"]["screen_name"] = data["name"]
+        else:
+            find_screen(s, sid).update(data)
+    store.update(fn)
+    hub.sync_screens()
+    await hub.push_state()
+    await hub.push_status()
+    return {"ok": True}
+
+
+@app.delete("/api/screens/{sid}")
+async def delete_screen(sid: str):
+    if sid == MAIN:
+        raise HTTPException(400, "Ana ekran silinemez")
+    _need_screen(sid)
+    store.update(lambda s: s.__setitem__("screens", [x for x in s["screens"] if x["id"] != sid]))
+    hub.sync_screens()
+    await hub.push_state()
+    await hub.push_status()
+    return {"ok": True}
+
+
+@app.post("/api/screens/{sid}/copy")
+async def copy_screen_playlist(sid: str, body: dict = Body(...)):
+    src = body.get("from") or MAIN
+    _need_screen(sid)
+    _need_screen(src)
+
+    def fn(s):
+        lst = s["playlist"] if src == MAIN else find_screen(s, src)["playlist"]
+        out = [{**copy.deepcopy(i), "uid": uuid.uuid4().hex[:8]} for i in lst]
+        if sid == MAIN:
+            s["playlist"] = out
+        else:
+            find_screen(s, sid)["playlist"] = out
+        return len(out)
+    n = store.update(fn)
+    await hub.push_state()
+    return {"ok": True, "count": n}
 
 
 @app.post("/api/player/relaunch")
@@ -1025,10 +1210,13 @@ async def control(body: dict = Body(...)):
     cmd = body.get("cmd")
     if cmd not in CMDS:
         raise HTTPException(400, "Geçersiz komut")
-    if not hub.players:
+    screen = body.get("screen") or MAIN
+    if screen != "all" and screen != MAIN:
+        _need_screen(screen)
+    if not any(screen == "all" or i["screen"] == screen for i in hub.players.values()):
         raise HTTPException(409, "Oynatıcı bağlı değil")
     kw = {"uid": body["uid"]} if cmd == "goto" and body.get("uid") else {}
-    await hub.command(cmd, **kw)
+    await hub.command(cmd, screen=screen, **kw)
     return {"ok": True}
 
 
@@ -1043,6 +1231,8 @@ async def handle_player_msg(ws, msg):
         info["last"] = time.time()
         if info["main"]:
             hub.main_last_seen = info["last"]
+        if info["kiosk"]:
+            hub.screen_seen[info["screen"]] = info["last"]
         # Süresi bilinmeyen videolar için oynatıcının ölçtüğü süreyi kaydet
         mid, dur = msg.get("media_id"), msg.get("duration")
         if mid and dur and msg.get("kind") == "video":
@@ -1059,7 +1249,7 @@ async def handle_player_msg(ws, msg):
             store.update(lambda s: s["player"].__setitem__("resume_index", msg["index"]))
     elif t == "schedule_done":
         run = store.snapshot()["schedule_run"]
-        if run and run["key"] == msg.get("key") and (info["main"] or not any(i["main"] for i in hub.players.values())):
+        if run and run["key"] == msg.get("key") and info["screen"] == MAIN and (info["main"] or not any(i["main"] for i in hub.players.values())):
             await end_run("tamamlandı, normal yayına dönüldü")
     elif t == "error":
         log.warning("Oynatıcı: %s", str(msg.get("message"))[:300])
@@ -1070,19 +1260,26 @@ async def ws_endpoint(ws: WebSocket):
     await ws.accept()
     role = ws.query_params.get("role", "panel")
     ip = ws.client.host if ws.client else "?"
+    sid = (ws.query_params.get("screen") or MAIN)[:20]
     if role == "preview":
-        hub.previews.add(ws)
+        hub.previews[ws] = sid
     elif role == "player":
-        main = ws.query_params.get("main") == "1"
-        hub.players[ws] = {"main": main, "ip": ip, "ua": ws.headers.get("user-agent", ""),
+        kiosk = ws.query_params.get("main") == "1"
+        hub.players[ws] = {"main": kiosk and sid == MAIN, "kiosk": kiosk, "screen": sid, "ip": ip,
+                           "ua": ws.headers.get("user-agent", ""),
                            "connected": time.time(), "last": time.time(), "status": None}
-        if main:
-            hub.main_last_seen = time.time()
-        log.info("Oynatıcı bağlandı (%s%s)", ip, ", ana ekran" if main else ", önizleme")
+        if kiosk:
+            hub.screen_seen[sid] = time.time()
+            if sid == MAIN:
+                hub.main_last_seen = time.time()
+        log.info("Oynatıcı bağlandı (%s, ekran: %s%s)", ip, sid, ", tam ekran" if kiosk else ", tarayıcı")
     else:
         hub.panels.add(ws)
     try:
-        await hub.send(ws, {"type": "state", "state": store.snapshot()})
+        view = store.snapshot()
+        if role != "panel":
+            view = screen_view(view, sid)
+        await hub.send(ws, {"type": "state", "state": view})
         if role == "player":
             await hub.push_status()
         else:
@@ -1102,7 +1299,7 @@ async def ws_endpoint(ws: WebSocket):
         pass
     finally:
         if role == "preview":
-            hub.previews.discard(ws)
+            hub.previews.pop(ws, None)
         elif role == "player":
             hub.players.pop(ws, None)
             log.info("Oynatıcı bağlantısı kapandı (%s)", ip)

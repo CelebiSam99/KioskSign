@@ -340,7 +340,13 @@ class SlidesWorker(threading.Thread):
             if j:
                 j.update(status="done", progress=100, stage="Tamamlandı", media_id=mid, finished=time.time())
             if opt.get("add_to_playlist"):
-                st["playlist"].append({"uid": uuid.uuid4().hex[:8], "media_id": mid, "duration": None})
+                tgt = st["playlist"]
+                sid = opt.get("screen") or "main"
+                if sid != "main":
+                    scr = next((x for x in st.get("screens", []) if x["id"] == sid), None)
+                    if scr:
+                        tgt = scr["playlist"]
+                tgt.append({"uid": uuid.uuid4().hex[:8], "media_id": mid, "duration": None})
         self.store.update(fn)
         self.notify()
         log.info("Sunum → video tamamlandı: %s (%d slayt, %.0f sn, müzik: %s)", display, n, total,

@@ -123,11 +123,15 @@ def monitor_info():
         return None
 
 
-def monitor_args(info):
+def profile_for(sid):
+    return PROFILE if sid == "main" else DATA / f"browser-profile-{sid}"
+
+
+def monitor_args(info, sel=None):
     """Seçili monitöre taşımak için pencere konumu/boyutu."""
     if not info:
         return []
-    sel = int(info.get("selected") or 0)
+    sel = int(info.get("selected") or 0) if sel is None else int(sel)
     mons = info.get("monitors") or []
     if sel < 1 or not mons:
         return []
@@ -139,10 +143,10 @@ def monitor_args(info):
     return [f"--window-position={m['x']},{m['y']}", f"--window-size={m['w']},{m['h']}"]
 
 
-def browser_cmd(exe, info=None):
+def browser_cmd(exe, info=None, sid="main", sel=None):
     args = [
         exe,
-        f"--user-data-dir={PROFILE}",
+        f"--user-data-dir={profile_for(sid)}",
         "--kiosk",
         "--start-fullscreen",
         "--no-first-run",
@@ -162,15 +166,18 @@ def browser_cmd(exe, info=None):
     ]
     if "msedge" in exe.lower():
         args.append("--edge-kiosk-type=fullscreen")
-    args += monitor_args(info)
+    args += monitor_args(info, sel)
     args += list(CFG.get("browser_extra_args") or [])
-    args.append(BASE + CFG["player_path"])
+    url = BASE + CFG["player_path"]
+    if sid != "main":
+        url += ("&" if "?" in url else "?") + f"screen={sid}"
+    args.append(url)
     return args
 
 
-def clean_profile():
+def clean_profile(profile=None):
     """Önceki ani kapanmadan sonra çıkan 'Sayfaları geri yükle?' balonunu engelle."""
-    pref = PROFILE / "Default" / "Preferences"
+    pref = (profile or PROFILE) / "Default" / "Preferences"
     if not pref.exists():
         return
     try:
@@ -201,9 +208,14 @@ def kill_matching(pred, label):
             pass
 
 
-def kill_profile_browsers():
-    key = f"--user-data-dir={PROFILE}"
-    kill_matching(lambda cl: any(a == key for a in cl), "tarayıcı")
+def kill_profile_browsers(sid=None):
+    """sid verilirse yalnız o ekranın tarayıcısını, verilmezse tüm KioskSign profillerini kapatır."""
+    if sid:
+        key = f"--user-data-dir={profile_for(sid)}"
+        kill_matching(lambda cl: any(a == key for a in cl), "tarayıcı")
+    else:
+        pre = f"--user-data-dir={PROFILE}"
+        kill_matching(lambda cl: any(a.startswith(pre) for a in cl), "tarayıcı")
 
 
 def kill_orphan_servers():
@@ -240,12 +252,13 @@ def start_server():
     return subprocess.Popen(cmd, cwd=str(ROOT), stdout=out, stderr=subprocess.STDOUT, creationflags=NO_WINDOW)
 
 
-def start_browser(exe, info=None):
-    clean_profile()
-    PROFILE.mkdir(parents=True, exist_ok=True)
+def start_browser(exe, info=None, sid="main", sel=None):
+    prof = profile_for(sid)
+    clean_profile(prof)
+    prof.mkdir(parents=True, exist_ok=True)
     out = open(LOG_DIR / "browser-console.log", "ab")
-    log.info("Tam ekran oynatıcı açılıyor: %s", exe)
-    return subprocess.Popen(browser_cmd(exe, info), stdout=out, stderr=subprocess.STDOUT)
+    log.info("Tam ekran oynatıcı açılıyor (ekran %s): %s", sid, exe)
+    return subprocess.Popen(browser_cmd(exe, info, sid, sel), stdout=out, stderr=subprocess.STDOUT)
 
 
 def terminate(proc, name):
@@ -281,12 +294,12 @@ def main():
     if run_player:
         kill_profile_browsers()
 
-    server = browser = None
+    server = None
+    slots = {}             # ekran kimliği -> {proc, started, sel}
     server_fails = []
-    browser_started = 0.0
     browser_restarts = []
     timeout = int(CFG.get("heartbeat_timeout", 60))
-    seen = None            # (monitör, restart_token) — değişirse tarayıcı yeniden açılır
+    seen_token = None      # panelden "Tarayıcıyı baştan aç" istenirse değişir
     daily = str(CFG.get("daily_restart_at") or "").strip()
     last_daily = time.strftime("%Y-%m-%d")   # açılışta aynı gün tekrar yenileme yapma
 
@@ -304,45 +317,68 @@ def main():
             server = start_server()
             time.sleep(2)
 
-        # --- oynatıcı bekçisi
+        # --- oynatıcı bekçisi (her yerel ekran için ayrı tarayıcı penceresi)
         if run_player:
             h = health()
             if h is not None:
-                alive = browser is not None and browser.poll() is None
-                age = h.get("main_player_age")
-                reason = None
-                if browser is None:
-                    reason = "ilk açılış"
-                elif not alive and (age is None or age > 10):
-                    reason = f"tarayıcı kapandı (kod {browser.returncode})"
-                elif now - browser_started > max(90, timeout) and (age is None or age > timeout):
-                    reason = f"oynatıcı {timeout} sn'dir yanıt vermiyor"
-                info = monitor_info()
-                if info is not None and browser is not None:
-                    cur = (info.get("selected"), info.get("restart_token"))
-                    if seen is not None and cur != seen:
-                        reason = reason or ("monitör değişti" if cur[0] != seen[0] else "panelden yeniden başlatma istendi")
-                    seen = cur
-                elif info is not None:
-                    seen = (info.get("selected"), info.get("restart_token"))
-                if daily and browser is not None and not reason:
+                info = monitor_info() or {}
+                ages = h.get("screen_ages") or {}
+                ages.setdefault("main", h.get("main_player_age"))
+                wanted = {"main": int(info.get("selected") or 0)}
+                for x in info.get("screens") or []:
+                    if x.get("local"):
+                        wanted[str(x["id"])] = int(x.get("monitor") or 0)
+                token = info.get("restart_token")
+                token_changed = seen_token is not None and token != seen_token
+                if info:
+                    seen_token = token
+                daily_hit = False
+                if daily:
                     nowl = time.localtime()
                     if time.strftime("%H:%M", nowl) == daily and time.strftime("%Y-%m-%d", nowl) != last_daily:
                         last_daily = time.strftime("%Y-%m-%d", nowl)
-                        reason = f"günlük yenileme ({daily})"
-                if reason:
-                    browser_restarts = [t for t in browser_restarts if now - t < 300] + [now]
-                    if len(browser_restarts) > 6:
-                        log.error("Tarayıcı 5 dakikada 6+ kez yeniden başladı; 60 sn bekleniyor")
+                        daily_hit = True
+
+                # silinen / yerel olmaktan çıkan ekranların pencerelerini kapat
+                for sid in [k for k in slots if k not in wanted]:
+                    log.info("Ekran %s artık yerel değil; penceresi kapatılıyor", sid)
+                    terminate(slots[sid]["proc"], f"Tarayıcı ({sid})")
+                    kill_profile_browsers(sid)
+                    del slots[sid]
+
+                for sid, sel in wanted.items():
+                    sl = slots.get(sid)
+                    reason = None
+                    if sl is None:
+                        reason = "ilk açılış"
+                    else:
+                        alive = sl["proc"].poll() is None
+                        age = ages.get(sid)
+                        if not alive and (age is None or age > 10):
+                            reason = f"tarayıcı kapandı (kod {sl['proc'].returncode})"
+                        elif now - sl["started"] > max(90, timeout) and (age is None or age > timeout):
+                            reason = f"oynatıcı {timeout} sn'dir yanıt vermiyor"
+                        if sl["sel"] != sel:
+                            reason = reason or "monitör değişti"
+                        if token_changed:
+                            reason = reason or "panelden yeniden başlatma istendi"
+                        if daily_hit:
+                            reason = reason or f"günlük yenileme ({daily})"
+                    if not reason:
+                        continue
+                    browser_restarts = [t0 for t0 in browser_restarts if now - t0 < 300] + [now]
+                    if len(browser_restarts) > 6 + 4 * len(wanted):
+                        log.error("Tarayıcılar 5 dakikada çok kez yeniden başladı; 60 sn bekleniyor")
                         time.sleep(60)
                         browser_restarts = []
-                    if browser is not None:
-                        log.warning("Oynatıcı yeniden başlatılıyor: %s", reason)
-                        terminate(browser, "Tarayıcı")
-                        kill_profile_browsers()
+                    if sl is not None:
+                        log.warning("Oynatıcı (ekran %s) yeniden başlatılıyor: %s", sid, reason)
+                        terminate(sl["proc"], f"Tarayıcı ({sid})")
+                        kill_profile_browsers(sid)
                         time.sleep(1)
-                    browser = start_browser(exe, monitor_info())
-                    browser_started = time.time()
+                    slots[sid] = {"proc": start_browser(exe, info, sid, sel), "started": time.time(), "sel": sel}
+                    if len(wanted) > 1:
+                        time.sleep(2)     # pencereler birbirini ezmesin
 
         for _ in range(6):  # 3 sn bekle, sinyale duyarlı
             if STOP:
@@ -350,7 +386,8 @@ def main():
             time.sleep(0.5)
 
     log.info("Kapatılıyor…")
-    terminate(browser, "Tarayıcı")
+    for sid, sl in slots.items():
+        terminate(sl["proc"], f"Tarayıcı ({sid})")
     if run_player:
         kill_profile_browsers()
     terminate(server, "Sunucu")

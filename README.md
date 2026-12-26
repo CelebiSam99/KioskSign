@@ -8,6 +8,8 @@ Samed ÇELEBİ tarafından yapılmıştır.
 
 ![Yayın ekranı: bugünün ve yarının yemeği, iki kayan yazı](docs/screenshots/1-yayin-ekrani.png)
 
+> **Sürüm 2.0 — Çoklu ekran:** Bu dal (`multiscreen`, etiket `v2.0.0`) her ekranda farklı video/içerik oynatmayı ekler. Ayrıntı: [bölüm 10.10](#1010-sürüm-20-notları-çoklu-ekran). Tek ekranlı kararlı sürüm `main` dalında (v1.8.0) durur.
+
 ## Özellikler
 
 - **Haftalık yemek listesi:** Günlere göre yemekleri yazarsınız, ekran anında güncellenir. Görünüm seçenekleri: bugün + sonraki günler (büyük yazı, 1–5 gün), günleri tek tek sırayla veya tüm hafta. Dört tema, hafta sonu gösterimi, "sonraki haftaya geç" düğmesi.
@@ -335,14 +337,15 @@ Log dosyaları `data/logs/` klasöründedir: `server.log` (olaylar), `launcher.l
 | GET | `/api/state` · `/api/status` · `/api/info` · `/api/health` | durum, oynatıcı, ağ/disk, sağlık |
 | POST | `/api/media/upload` (multipart `files`) | medya yükleme |
 | DELETE | `/api/media/{id}` | medya silme |
-| PUT | `/api/playlist` `[{media_id, duration?, uid?}]` | çalma listesini tümüyle ayarla |
-| POST | `/api/control` `{cmd: play\|pause\|toggle\|next\|prev\|goto\|restart\|reload\|identify, uid?}` | anlık kontrol |
+| PUT | `/api/playlist?screen=ID` `[{media_id, duration?, uid?}]` | çalma listesini tümüyle ayarla (`screen` yoksa ana ekran) |
+| POST | `/api/control` `{cmd: play\|pause\|toggle\|next\|prev\|goto\|restart\|reload\|identify, uid?, screen?}` | anlık kontrol (`screen`: ekran kimliği, `"all"` hepsi, yoksa ana ekran) |
 | PUT | `/api/player` `{volume, muted, default_image_duration, show_ip_on_start}` | oynatma ayarları |
 | POST/PUT/DELETE | `/api/logo/upload` · `/api/logo` | logo |
 | PUT | `/api/ticker` | kayan yazı (tüm nesne) |
-| PUT | `/api/display` `{margin_top, margin_bottom, margin_left, margin_right, rotation, fit, bg, test_pattern}` | ekran alanı |
+| PUT | `/api/display?screen=ID` `{margin_top, margin_bottom, margin_left, margin_right, rotation, fit, bg, test_pattern}` | ekran alanı |
 | PUT | `/api/schedules` (tüm liste) · POST `/api/schedules/{id}/run` · POST `/api/schedule-run/stop` | takvimli yayın |
 | PUT | `/api/emergency` `{active, title, message, bg, color, blink}` | acil duyuru |
+| GET/POST | `/api/screens` · PUT/DELETE `/api/screens/{id}` · POST `/api/screens/{id}/copy` `{from}` | ek ekranlar (çoklu ekran) |
 | GET | `/api/logs?name=server\|launcher` | log kuyruğu |
 
 Örnek: `curl -X POST http://yayin.local:8080/api/control -H "Content-Type: application/json" -d "{\"cmd\":\"next\"}"`
@@ -401,3 +404,24 @@ Panelde **Yemek Listesi** sekmesi: her güne satır satır yemek yazın, sağdak
 - 3 günden fazlasında tam ekran slaytta hava kartı üstte geniş bir şerit olur, diğer kartlar altında tek satırda dizilir. Köşe kutusu her zaman 3 günü gösterir.
 
 ![10 günlük tahmin](docs/screenshots/10-bilgi-10-gun.png)
+
+### 10.10 Sürüm 2.0 notları: çoklu ekran
+Her ekran kendi çalma listesini, ekran ayarını (kenar boşlukları, döndürme, sığdırma, test deseni) ve sesini kullanır. Ekran sayısı ana ekran dışında en fazla 12'dir.
+
+**Ekran ekleme**
+1. Panelde **Ekranlar** sekmesi → **+ Ekran ekle**. Ekrana ad verin (ör. "Lobi", "Kantin").
+2. Ekranı gösterecek yolu seçin:
+   - **Bu bilgisayarın başka monitörü:** karttaki "Bu bilgisayarda aç" kutusunu işaretleyip monitörü seçin. Başlatıcı her ekran için ayrı, tam ekran bir tarayıcı penceresi açar ve çökerse yeniden başlatır.
+   - **Ağdaki başka cihaz (TV, mini PC, tablet):** karttaki adresi (`http://SUNUCU:8080/player?screen=2`) o cihazın tarayıcısında açın. Tam ekran için F11 kullanın.
+3. **Listeyi düzenle** ile o ekranı seçin. Üstteki ekran seçici (birden çok ekran varsa görünür) Yayın, Ekran Ayarı ve Sunum → Video sekmelerinin hangi ekran için çalıştığını belirler. Canlı önizleme de seçili ekranı gösterir.
+4. Başka bir ekranın listesinden başlamak için **Ana ekranın listesini kopyala**; ekranları ayırt etmek için **Kimliklendir**.
+
+**Ortak ve ayrı olanlar**
+- Ekrana özel: çalma listesi, ekran ayarı (boşluk/döndürme/sığdırma/zemin/test deseni), ses ve sessiz, monitör seçimi.
+- Tüm ekranlarda ortak: logo, kayan yazılar, bilgi kutusu ve bilgi/yemek slaytlarının içeriği, acil duyuru, müzik kütüphanesi, medya kütüphanesi.
+- Yalnız ana ekranı etkiler: takvimli yayın ve kaldığı yerden devam özelliği. Ek ekranlar varsayılan olarak sessiz başlar.
+- Günlük yenileme ve "Tarayıcıyı baştan aç" tüm yerel ekran pencerelerini yeniler.
+
+**Güncelleme ve geri dönüş:** 1.8.0'dan geçişte `data/state.json` otomatik uyumlu olur (ek ekran yoksa davranış öncekiyle aynıdır). Eski sürüme dönmek için `main` dalını veya v1.8.0 etiketini kullanın.
+
+**Bilinen sınırlar:** Gerçek çoklu monitör ve Windows kurulumu geliştirici ortamında denenemedi; ilk kurulumda monitör sıralamasını (Monitör 1, 2…) kontrol edin.
